@@ -20,7 +20,7 @@ Pillow>=12,<13              # Validação/normalização de imagem antes de envi
 # --- LEITURA DE TELA (OCR nativo do Windows, 0 VRAM — skill SCREEN_READ) ---
 # Os pacotes Windows.* usam época 4! na versão: a faixa precisa repetir a época.
 winrt-runtime>=4.2,<5
-winrt-Windows.Media.Ocr>=4!10.0,<4!11
+winrt-Windows.Media.Ocr>=4!10.0.28000.2957,<4!11
 winrt-Windows.Graphics.Imaging>=4!10.0,<4!11
 winrt-Windows.Storage.Streams>=4!10.0,<4!11
 winrt-Windows.Globalization>=4!10.0.28000.2957,<4!11
