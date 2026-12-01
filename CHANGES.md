@@ -2,6 +2,32 @@
 
 Registro das mudanças aplicadas no J.A.R.V.I.S.
 
+## Acessibilidade da TUI — fase P0 da auditoria
+
+**Data:** 2026-12-01
+**Escopo:** Auditoria de design + acessibilidade (WCAG 2.1 AA) da TUI, com relatório e plano de correção P0–P3 em `docs/auditoria-tui/RELATORIO.md` (design 72, acessibilidade 48). Esta entrega corrige a fase **P0** (bloqueios e segurança).
+
+### Como ficou
+
+- **Shift+Tab em modal** (`frontend/app.py`, `check_action`): dentro do ConfirmScreen, da paleta e de outros `ModalScreen`, o Shift+Tab trocava o modo da tela de trás — no diálogo de ação crítica isso ligava o Copilot e a voz. Agora em modal ele volta a ser "foco anterior"; na conversa continua trocando o modo
+- **Contraste de "desligado"** (`frontend/jarvis.tcss`): `$j-line` (cor de borda) era usado como texto e dava 1,2–1,3:1. Novos tokens:
+  - `$j-disabled` `#74839c` (texto, ≥ 4,5:1 em `$j-bg`/`$j-panel`/`$j-footer`): nome, ícone e categoria do cartucho OFF, resumo OFF do `/config`, botão "usar no chat" desabilitado
+  - `$j-disabled-ui` `#5a6882` (ícone/LED/trilho, ≥ 3:1): aba e contatos do cartucho OFF, LED de integração desligada, trilho vazio dos save slots, próximos pontos das escolhas do `/config`
+  - `$j-line` fica só para borda
+- **Paleta Ctrl+K** (`frontend/screens/palette.py`, `jarvis.tcss`):
+  - Uma linha por item (ícone · nome em coluna fixa com "…" · descrição cortada com "…") — antes a descrição quebrava para a coluna 0
+  - A categoria saiu de cada linha e virou cabeçalho do grupo (`── COMANDOS ──`, `── MODO ──`, `── FOCO ──`, `── SKILLS ──`); com busca a lista vem por relevância, sem cabeçalhos
+  - O cursor (↑↓) pula os cabeçalhos e dá a volta; Enter escolhe pelo id do item
+  - A lista encolhe com o terminal (`max-height: 40vh`): a dica `↑↓ navega · Enter executa · Esc fecha` não some mais, nem em 60×18 (zoom 200 %)
+- **`/vault` por teclado** (`frontend/screens/vault.py`): a lista de resultados (`ScoreList`) abria nota só com clique. Agora é focável (Tab): ↑↓ escolhe (com volta), Enter abre, e a linha do cursor ganha `▶` e fundo
+
+### Testes
+
+- `tests/test_tui_features.py`: Shift+Tab no ConfirmScreen move o foco e não muda o modo; na paleta não muda o modo; na conversa ainda troca. Linha da paleta sem quebra, sem a categoria e com "…"; cabeçalhos por grupo sem id; cursor pula cabeçalho e dá a volta; dica visível e fora da lista em 60×18
+- `tests/test_tui_phase34.py`: abrir o 2º resultado do `/vault` só pelo teclado (cursor `▶`, ↓, Enter, volta ao topo)
+- Suíte completa: 1374 passaram; `ruff check .` limpo em `frontend/` e no código do `backend/` (os únicos avisos são de `backend/.fast/`, pasta local fora do repositório)
+- Capturas renderizadas de novo em 120×36, 80×24 e 60×18 (paleta, `/skills`, `/vault`, `/config`)
+
 ## Correções achadas nas fotos do post 12 (TUI real)
 
 **Data:** 2026-11-25

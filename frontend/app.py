@@ -21,6 +21,7 @@ from textual.binding import Binding
 from textual.containers import Horizontal, VerticalScroll
 from textual.css.query import NoMatches
 from textual.reactive import reactive
+from textual.screen import ModalScreen
 from textual.widgets import Footer, Static
 from textual.worker import get_current_worker
 
@@ -503,6 +504,10 @@ class JarvisApp(App, inherit_bindings=False):
 
     def check_action(self, action, parameters):
         if action in self._CONVERSATION_ACTIONS and isinstance(self.screen, (JarvisScreen, UpdateScreen)):
+            return False
+        # Em modal (ConfirmScreen, paleta, sessões) o Shift+Tab volta a ser "foco
+        # anterior": trocar o modo atrás de um diálogo crítico ligava a voz sem querer.
+        if action == "toggle_mode" and isinstance(self.screen, ModalScreen):
             return False
         # ^t no Copilot não faz sentido (a voz já está ligada): some do rodapé
         if action == "toggle_voice" and self.mode == "copilot":

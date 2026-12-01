@@ -17,6 +17,7 @@ from frontend.commands import filter_entries
 from frontend.screens.skills import glyph_for
 
 _GROUP_GLYPH = {"COMANDOS": "›", "MODO": "⇄", "FOCO": "◷"}
+_GROUP_TITLE = {"COMANDOS": "comandos", "MODO": "modo", "FOCO": "foco", "SKILLS": "skills"}
 LABEL_WIDTH = 26
 
 
@@ -25,12 +26,33 @@ def entry_glyph(entry):
 
 
 def entry_prompt(entry):
-    text = Text(no_wrap=True, overflow="ellipsis")
+    """Uma linha por item: ícone · nome (coluna fixa, "…" se passar) · descrição.
+    A categoria vai no cabeçalho do grupo, não em cada linha; a descrição
+    longa é cortada com "…" pelo CSS (text-wrap: nowrap) — nunca quebra para
+    a coluna 0, que embaralhava a leitura."""
+    label = entry.label if len(entry.label) <= LABEL_WIDTH else entry.label[:LABEL_WIDTH - 1] + "…"
+    text = Text(no_wrap=True, overflow="ellipsis", end="")
     text.append(f"{entry_glyph(entry)} ", style="bold")
-    text.append(entry.label[:LABEL_WIDTH].ljust(LABEL_WIDTH), style="bold")
-    text.append(f" {entry.group.lower():<8} ", style="dim")
-    text.append(entry.desc, style="dim")
+    text.append(label.ljust(LABEL_WIDTH), style="bold")
+    text.append(f" {entry.desc}", style="dim")
     return text
+
+
+def group_header(group):
+    """Cabeçalho (desabilitado: o cursor pula) — "── COMANDOS ──"."""
+    return Text(f"── {_GROUP_TITLE.get(group, group.lower()).upper()} ──", style="bold", end="")
+
+
+def palette_options(matches, grouped=True):
+    """Options da lista: cabeçalho a cada troca de grupo (sem busca) + itens.
+    O id do item é o índice em `matches`; cabeçalho não tem id."""
+    options, last = [], None
+    for i, entry in enumerate(matches):
+        if grouped and entry.group != last:
+            options.append(Option(group_header(entry.group), disabled=True))
+            last = entry.group
+        options.append(Option(entry_prompt(entry), id=str(i)))
+    return options
 
 
 class CommandPalette(ModalScreen):
@@ -56,27 +78,40 @@ class CommandPalette(ModalScreen):
         self._fill()
         self.query_one("#palette-filter", Input).focus()
 
-    def _fill(self):
+    def _fill(self, query=""):
         options = self.query_one("#palette-list", OptionList)
         options.clear_options()
-        options.add_options([Option(entry_prompt(e), id=str(i)) for i, e in enumerate(self.matches)])
-        if self.matches:
-            options.highlighted = 0
+        # Com busca a lista vem por relevância: cabeçalhos repetidos só atrapalhariam
+        options.add_options(palette_options(self.matches, grouped=not query.strip()))
+        self._move_to(0, 1)
 
     def on_input_changed(self, event: Input.Changed):
         self.matches = filter_entries(self.entries, event.value)
-        self._fill()
+        self._fill(event.value)
+
+    def _move_to(self, start, step):
+        """Destaca o 1º item habilitado a partir de `start` (dá a volta, pula cabeçalhos)."""
+        options = self.query_one("#palette-list", OptionList)
+        count = options.option_count
+        for k in range(count):
+            index = (start + k * step) % count
+            if not options.get_option_at_index(index).disabled:
+                options.highlighted = index
+                return
 
     def action_cursor(self, step):
         options = self.query_one("#palette-list", OptionList)
-        if not self.matches:
+        if not self.matches or not options.option_count:
             return
-        current = options.highlighted or 0
-        options.highlighted = (current + step) % len(self.matches)
+        self._move_to((options.highlighted or 0) + step, step)
 
     def _choose(self, index):
-        if index is not None and 0 <= index < len(self.matches):
-            self.dismiss(self.matches[index])
+        options = self.query_one("#palette-list", OptionList)
+        if index is None or not 0 <= index < options.option_count:
+            return
+        option_id = options.get_option_at_index(index).id
+        if option_id is not None:
+            self.dismiss(self.matches[int(option_id)])
 
     def on_input_submitted(self, event: Input.Submitted):
         event.stop()

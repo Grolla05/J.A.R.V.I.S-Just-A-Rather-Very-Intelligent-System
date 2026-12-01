@@ -15,14 +15,14 @@
 # --- CORE / INTELIGÊNCIA ARTIFICIAL ---
 ollama>=0.6.3,<0.7            # Cliente Python para comunicação com servidor Ollama (LLM)
 faster-whisper>=1.2,<2      # Transcrição local de áudio (Whisper via CTranslate2 — rápido em CPU/GPU)
-Pillow>=12,<13              # Validação/normalização de imagem antes de enviar ao modelo de visão; captura de tela
+Pillow>=13.0.0,<14              # Validação/normalização de imagem antes de enviar ao modelo de visão; captura de tela
 
 # --- LEITURA DE TELA (OCR nativo do Windows, 0 VRAM — skill SCREEN_READ) ---
 # Os pacotes Windows.* usam época 4! na versão: a faixa precisa repetir a época.
 winrt-runtime>=4.2,<5
 winrt-Windows.Media.Ocr>=4!10.0,<4!11
 winrt-Windows.Graphics.Imaging>=4!10.0,<4!11
-winrt-Windows.Storage.Streams>=4!10.0,<4!11
+winrt-Windows.Storage.Streams>=4!10.0.28000.2957,<4!11
 winrt-Windows.Globalization>=4!10.0.28000.2957,<4!11
 winrt-Windows.Foundation>=4!10.0.28000.2957,<4!11
 
@@ -36,7 +36,7 @@ PyAudio>=0.2.14,<0.3        # Interface para captura de áudio do microfone
 # --- TEXT-TO-SPEECH (Síntese de Voz) ---
 edge-tts>=7.3.1,<8          # Voz neural da Microsoft Edge (online). <7.3.1 leva 403 do serviço da Microsoft
 pyttsx3>=2.99,<3            # Motor de TTS offline (backup)
-pygame-ce>=2.5,<3           # Reprodução de arquivos de áudio MP3 (usando a Community Edition para suporte ao Python 3.14+)
+pygame-ce>=2.5.8,<3           # Reprodução de arquivos de áudio MP3 (usando a Community Edition para suporte ao Python 3.14+)
 
 # --- CONTROLE DE SISTEMA & AUTOMAÇÃO ---
 pyautogui>=0.9.54,<0.10     # Controle programático de Teclado e Mouse (Atalhos, Clicks)
