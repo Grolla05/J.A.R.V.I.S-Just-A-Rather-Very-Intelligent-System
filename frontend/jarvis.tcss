@@ -21,6 +21,11 @@ $j-select: #12305e;
 $j-focus-help: #0f2142;
 $j-on-bg: #0f3d24;
 $j-on-fg: #86efac;
+/* Desligado/desabilitado (WCAG 2.1 AA). $j-line é SÓ borda — como texto dava 1,2:1.
+   $j-disabled: texto, ≥4,5:1 em $j-bg/$j-panel/$j-footer.
+   $j-disabled-ui: ícone, LED, trilho e ponto, ≥3:1 nos mesmos fundos. */
+$j-disabled: #74839c;
+$j-disabled-ui: #5a6882;
 /* Orb pixel-art do Copilot */
 $j-orb-core: #1e6fd9;
 $j-orb-shade: #1553a8;
@@ -429,12 +434,12 @@ ProcessList > .procs--size { color: $j-muted; }
 .cartridge.-off { offset-y: 1; background: $j-bg; border: round $j-line; }
 .cartridge.-off .cart-tab,
 .cartridge.-off .cart-dot,
-.cartridge.-off .cart-contacts { color: $j-line; }
+.cartridge.-off .cart-contacts { color: $j-disabled-ui; }
 .cartridge.-off .cart-label { border: round $j-line; background: $j-bg; }
 .cartridge.-off .cart-icon,
 .cartridge.-off .cart-name,
-.cartridge.-off .cart-cat,
-.cartridge.-off .cart-state { color: $j-muted; text-style: none; }
+.cartridge.-off .cart-cat { color: $j-disabled; text-style: none; }
+.cartridge.-off .cart-state { color: $j-muted; text-style: bold; }
 
 .cartridge:focus { border: round $j-white; background: $j-footer; }
 
@@ -515,7 +520,7 @@ LogLines > .log--error-row { background: $j-scanline; }
 .slot-quote { width: 1fr; height: 1; margin-top: 1; color: $j-text-soft; }
 .slot-bar { width: 1fr; height: 1; margin-top: 1; color: $j-ocean; }
 .slot:focus .slot-bar { color: $j-neon; }
-SlotBar > .slot-bar--empty { color: $j-line; }
+SlotBar > .slot-bar--empty { color: $j-disabled-ui; }
 
 #slots-search { height: 3; padding: 0 2; }
 #slots-search-label { width: auto; height: 3; content-align-vertical: middle; margin-right: 1; color: $j-muted; }
@@ -550,7 +555,7 @@ SlotBar > .slot-bar--empty { color: $j-line; }
 #vault-md { height: 1fr; background: transparent; }
 #vault-actions { height: 3; }
 #vault-use { background: $j-panel; color: $j-neon; border: tall $j-neon; }
-#vault-use:disabled { color: $j-muted; border: tall $j-line; }
+#vault-use:disabled { color: $j-disabled; border: tall $j-disabled-ui; text-opacity: 100%; }
 
 #vault-radar {
     width: 28;
@@ -565,6 +570,8 @@ SlotBar > .slot-bar--empty { color: $j-line; }
 #vault-results { width: 1fr; margin-top: 1; }
 ScoreList > .score--top { color: $j-neon; }
 ScoreList > .score--rest { color: $j-muted; }
+ScoreList > .score--cursor { background: $j-select; color: $j-white; text-style: bold; }
+ScoreList:focus { background: $j-footer; }
 
 /* --- /config: menu + cards de seção (canvas "10 · Configurações — Rotinas") --- */
 #cfg-body { height: 1fr; padding: 1 2; }
@@ -587,7 +594,7 @@ ScoreList > .score--rest { color: $j-muted; }
 #cfg-sub { width: auto; }
 #cfg-head-spacer { width: 1fr; }
 #cfg-summary-on { width: auto; color: $j-ok; }
-#cfg-summary-off { width: auto; color: $j-line; }
+#cfg-summary-off { width: auto; color: $j-disabled; }
 #cfg-summary-n { width: auto; color: $j-text-soft; }
 #cfg-panel { height: 1fr; scrollbar-size-vertical: 1; }
 #cfg-sections { height: auto; }
@@ -615,7 +622,7 @@ PrefRow > .pref--muted { color: $j-muted; text-style: bold; }
 PrefRow > .pref--flash { color: $j-neon; text-style: bold reverse; }
 PrefRow > .pref--dot-past { color: $j-ocean; }
 PrefRow > .pref--dot-now { color: $j-neon; }
-PrefRow > .pref--dot-next { color: $j-line; }
+PrefRow > .pref--dot-next { color: $j-disabled-ui; }
 PrefRow > .pref--focus { background: $j-select; color: $j-white; }
 PrefRow > .pref--help { background: $j-focus-help; color: $j-neon-soft; }
 #cfg-info { color: $j-text-soft; margin: 0 1; }
@@ -648,7 +655,7 @@ QuipLine > .quip--cursor { color: $j-neon; }
 }
 .int-card:focus { border: double $j-neon; background: $j-footer; }
 .int-head { height: 1; }
-.int-led { width: 2; color: $j-orb-ring-dim; }
+.int-led { width: 2; color: $j-disabled-ui; }
 .int-name { width: 1fr; color: $j-white; text-style: bold; }
 .int-badge { background: $j-line; color: $j-text-soft; text-style: bold; }
 .int-desc { color: $j-muted; }
@@ -734,7 +741,7 @@ HousePartyScreen { background: $j-bg; align: center middle; }
     width: 84;
     max-width: 95%;
     height: auto;
-    max-height: 80%;
+    max-height: 95%;
     border: double $j-neon;
     background: $j-panel;
     padding: 0 1;
@@ -742,6 +749,17 @@ HousePartyScreen { background: $j-bg; align: center middle; }
 #palette-title { width: 1fr; color: $j-ink; background: $j-neon; text-style: bold; padding: 0 1; }
 #palette-filter { margin: 1 0 0 0; border: tall $j-line; background: $j-bg; }
 #palette-filter:focus { border: tall $j-neon; }
-#palette-list { height: auto; max-height: 20; background: $j-panel; border: none; margin-top: 1; }
+/* nowrap + ellipsis: descrição longa vira "…" em vez de quebrar para a coluna 0 */
+#palette-list {
+    height: auto;
+    max-height: 40vh;  /* encolhe com o terminal (zoom 200 %): a dica cabe embaixo */
+    background: $j-panel;
+    border: none;
+    margin-top: 1;
+    text-wrap: nowrap;
+    text-overflow: ellipsis;
+}
 #palette-list > .option-list--option-highlighted { background: $j-ocean; color: $j-white; }
-#palette-hint { margin-top: 1; }
+#palette-list > .option-list--option-disabled { color: $j-neon; background: $j-panel; }
+/* a dica nunca some: a lista encolhe antes dela */
+#palette-hint { height: 1; margin: 1 0 0 0; }

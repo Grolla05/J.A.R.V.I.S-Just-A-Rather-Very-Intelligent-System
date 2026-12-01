@@ -104,6 +104,33 @@ class TestPaletteLogic(_Base):
         self.assertEqual(filter_entries(entries, ""), entries)
         self.assertEqual(filter_entries(entries, "qwzx"), [])
 
+    def test_entry_prompt_one_line_without_group_column(self):
+        # Auditoria a11y: a categoria repetida ("comandos") empurrava a descrição
+        # e a linha quebrava para a coluna 0. Agora: ícone · nome fixo · descrição.
+        from frontend.commands import PaletteEntry
+        from frontend.screens.palette import LABEL_WIDTH, entry_prompt
+        entry = PaletteEntry("COMANDOS", "/email [ler <n> | responder <n> <texto>]", "Gmail " * 30, "prefill", "/email ")
+        text = entry_prompt(entry)
+        self.assertTrue(text.no_wrap)
+        self.assertEqual(text.overflow, "ellipsis")
+        self.assertNotIn("\n", text.plain)
+        self.assertNotIn("comandos", text.plain)
+        label = text.plain[2:2 + LABEL_WIDTH]
+        self.assertTrue(label.endswith("…"))  # nome longo cortado com reticências
+
+    def test_palette_options_group_headers(self):
+        from frontend.commands import palette_entries
+        from frontend.screens.palette import palette_options
+        entries = palette_entries(self.SKILLS, "chat")
+        options = palette_options(entries)
+        headers = [o for o in options if o.disabled]
+        self.assertEqual([str(h.prompt) for h in headers],
+                         ["── COMANDOS ──", "── MODO ──", "── FOCO ──", "── SKILLS ──"])
+        self.assertTrue(all(o.id is None for o in headers))
+        items = [o for o in options if not o.disabled]
+        self.assertEqual([int(o.id) for o in items], list(range(len(entries))))
+        self.assertFalse(any(o.disabled for o in palette_options(entries, grouped=False)))
+
 
 class TestPaletteScreen(_Base):
     async def _open(self, pilot):
@@ -156,6 +183,65 @@ class TestPaletteScreen(_Base):
         async with app.run_test() as pilot:
             await self._send(pilot, "/menu")
             self.assertIsInstance(app.screen, base.tui_app.CommandPalette)
+
+    async def test_cursor_skips_headers_and_wraps(self):
+        app = self._app()
+        async with app.run_test() as pilot:
+            await self._open(pilot)
+            options = app.screen.query_one("#palette-list")
+            self.assertTrue(options.get_option_at_index(0).disabled)  # "── COMANDOS ──"
+            self.assertEqual(options.highlighted, 1)                  # cursor já no 1º item
+            await pilot.press("up")                                   # dá a volta, pulando cabeçalhos
+            self.assertFalse(options.get_option_at_index(options.highlighted).disabled)
+            self.assertGreater(options.highlighted, 1)
+            await pilot.press("down", "enter")                        # volta ao 1º item: /new
+            await pilot.pause()
+            self.assertNotIsInstance(app.screen, base.tui_app.CommandPalette)
+
+    async def test_hint_visible_on_small_terminal(self):
+        app = self._app()
+        async with app.run_test(size=(60, 18)) as pilot:
+            await self._open(pilot)
+            hint = app.screen.query_one("#palette-hint")
+            palette = app.screen.query_one("#palette")
+            listing = app.screen.query_one("#palette-list")
+            self.assertGreater(hint.region.height, 0)
+            self.assertTrue(palette.region.contains_region(hint.region))
+            self.assertFalse(listing.region.overlaps(hint.region))  # a dica não cobre a lista
+
+
+class TestShiftTabInModals(_Base):
+    """WCAG 2.1.1/2.4.3/3.2.1: em modal o Shift+Tab é foco anterior — não troca o
+    modo atrás do diálogo (no ConfirmScreen isso ligava o Copilot e a voz)."""
+
+    async def test_confirm_screen_keeps_mode_and_moves_focus(self):
+        from frontend.widgets import ConfirmScreen
+        app = self._app()
+        async with app.run_test() as pilot:
+            app.push_screen(ConfirmScreen("Encerrar chrome.exe?"))
+            await pilot.pause()
+            self.assertEqual(app.focused.id, "confirm-no")
+            await pilot.press("shift+tab")
+            await pilot.pause()
+            self.assertEqual(app.mode, "chat")
+            self.assertEqual(app.focused.id, "confirm-yes")
+
+    async def test_palette_keeps_mode(self):
+        app = self._app()
+        async with app.run_test() as pilot:
+            await pilot.press("ctrl+k")
+            await pilot.pause()
+            await pilot.press("shift+tab")
+            await pilot.pause()
+            self.assertEqual(app.mode, "chat")
+            self.assertIsInstance(app.screen, base.tui_app.CommandPalette)
+
+    async def test_main_screen_still_toggles_mode(self):
+        app = self._app()
+        async with app.run_test() as pilot:
+            await pilot.press("shift+tab")
+            await pilot.pause()
+            self.assertEqual(app.mode, "copilot")
 
 
 class TestSummon(_Base):

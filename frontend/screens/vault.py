@@ -13,6 +13,7 @@ from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Horizontal, Vertical
 from textual.message import Message
+from textual.reactive import reactive
 from textual.widget import Widget
 from textual.widgets import Button, Input, Label, Tree
 
@@ -22,7 +23,7 @@ from frontend.screens.base import JarvisScreen
 from frontend.widgets import JarvisMarkdown, PixelSprite
 
 PREVIEW_MAX = 6000  # caracteres da nota na prévia
-SCORE_NAME_MAX = 18  # caracteres do nome da nota na lista de scores (painel de 24 colunas úteis)
+SCORE_NAME_MAX = 16  # caracteres do nome da nota na lista de scores (painel de 24 colunas úteis − "▶ ")
 
 
 def _client():
@@ -44,12 +45,20 @@ def score_rows(results):
     return rows
 
 
-class ScoreList(Widget):
+class ScoreList(Widget, can_focus=True):
     """Lista de scores do radar (canvas): o melhor em ciano, o resto apagado.
-    Clicar numa linha abre a nota na prévia."""
+    Clique, ou foco (Tab) + ↑↓ + Enter, abre a nota na prévia (WCAG 2.1.1:
+    nada só no mouse). A linha do cursor ganha "▶" e fundo enquanto focada."""
 
-    COMPONENT_CLASSES = {"score--top", "score--rest"}
+    COMPONENT_CLASSES = {"score--top", "score--rest", "score--cursor"}
     DEFAULT_CSS = "ScoreList { height: auto; }"
+    BINDINGS = [
+        Binding("up", "move(-1)", "Escolher", key_display="↑↓"),
+        Binding("down", "move(1)", "Escolher", show=False),
+        Binding("enter", "pick", "Abrir"),
+    ]
+
+    cursor = reactive(0)
 
     class Picked(Message):
         def __init__(self, filename):
@@ -66,6 +75,7 @@ class ScoreList(Widget):
 
     def set_results(self, results):
         self._results = list(results)
+        self.cursor = 0
         self.refresh(layout=True)
 
     def get_content_height(self, container, viewport, width):
@@ -74,16 +84,40 @@ class ScoreList(Widget):
     def render(self):
         top = self.get_component_rich_style("score--top", partial=True)
         rest = self.get_component_rich_style("score--rest", partial=True)
+        cursor = self.get_component_rich_style("score--cursor", partial=True)
         text = Text(no_wrap=True, overflow="ellipsis", end="")
         for i, (score, name) in enumerate(self.rows):
             if i:
                 text.append("\n")
+            here = self.has_focus and i == self.cursor
+            start = len(text)
+            text.append("▶ " if here else "  ")
             text.append(score, top if i == 0 else rest)
             text.append(f" {name}")
+            if here:
+                text.stylize(cursor, start, len(text))
         return text
+
+    def watch_cursor(self, _cursor):
+        self.refresh()
+
+    def on_focus(self):
+        self.refresh()
+
+    def on_blur(self):
+        self.refresh()
+
+    def action_move(self, step):
+        if self._results:
+            self.cursor = (self.cursor + step) % len(self._results)
+
+    def action_pick(self):
+        if 0 <= self.cursor < len(self._results):
+            self.post_message(self.Picked(self._results[self.cursor]["filename"]))
 
     def on_click(self, event: events.Click):
         if 0 <= event.y < len(self._results):
+            self.cursor = event.y
             self.post_message(self.Picked(self._results[event.y]["filename"]))
 
 

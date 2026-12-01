@@ -402,6 +402,37 @@ class TestScreens(_DbCase, unittest.IsolatedAsyncioTestCase):
             texts = [str(v._text) for v in app.main_screen.query("MessageView")]
             self.assertTrue(any("Hora de sair" in t for t in texts))
 
+    async def test_vault_results_open_by_keyboard(self):
+        # WCAG 2.1.1: os resultados da busca abriam só com clique.
+        import frontend.screens.vault as vault
+
+        class TwoResults(FakeVaultClient):
+            def search_results(self, query, limit=8):
+                self.searched.append(query)
+                return [{"filename": "Projetos/rotina.md", "score": 0.92},
+                        {"filename": "Sobre mim.md", "score": 0.71}]
+
+            def get_file(self, path):
+                self.read = path
+                return f"# {path}"
+
+        client = TwoResults()
+        with patch.object(vault, "_client", lambda: client):
+            app = self._app()
+            async with app.run_test(size=(150, 45)) as pilot:
+                await self._cmd(app, pilot, "/vault rotina")
+                await self._wait(pilot, lambda: getattr(client, "read", None) == "Projetos/rotina.md")
+                scores = app.screen.query_one("#vault-results")
+                self.assertTrue(scores.can_focus)
+                scores.focus()
+                await pilot.pause()
+                self.assertIn("▶ 0.92", str(scores.render()))  # cursor visível com foco
+                await pilot.press("down", "enter")
+                await self._wait(pilot, lambda: client.read == "Sobre mim.md")
+                self.assertEqual(str(app.screen.query_one("#vault-path").render()), "Sobre mim.md")
+                await pilot.press("down")                         # dá a volta
+                self.assertEqual(scores.cursor, 0)
+
     async def test_vault_search_preview_and_use_in_chat(self):
         import frontend.screens.vault as vault
         client = FakeVaultClient()
@@ -416,7 +447,7 @@ class TestScreens(_DbCase, unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(str(app.screen.query_one("#radar-state").render()), "varredura 8/8")
                 scores = app.screen.query_one("#vault-results")
                 self.assertEqual(scores.rows[0][1], "rotina")             # lista de scores, sem OptionList
-                self.assertRegex(str(scores.render()), r"^\d\.\d\d rotina")
+                self.assertRegex(str(scores.render()), r"^\s*\d\.\d\d rotina")
                 self.assertRegex(str(app.screen.query_one("#vault-count").render()), r"resultados · \d+ ms")
                 await pilot.click("#vault-use")
                 await pilot.pause(0.2)
