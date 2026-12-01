@@ -32,6 +32,14 @@ CONFIRM_SECONDS = 30  # prazo padrão do ConfirmScreen
 WEEKDAYS = ("seg", "ter", "qua", "qui", "sex", "sáb", "dom")
 
 
+def motion_reduced(node):
+    """Pref "Reduzir movimento" (/config → ACESSIBILIDADE) ligada? (WCAG 2.3.3)"""
+    try:
+        return bool(getattr(node.app, "reduce_motion", False))
+    except Exception:  # widget sem app (testes de lógica pura)
+        return False
+
+
 def format_slot_when(last_active, today=None):
     """'YYYY-MM-DD HH:MM:SS' → 'hoje · 14:03', 'ontem · 21:40', 'seg · 19:30'
     (até 6 dias) ou '25/10 · 10:05' — meta dos save slots."""
@@ -203,12 +211,19 @@ class JarvisOrb(Widget):
 
     def watch_state(self, state):
         self.frame = 0
-        animated = orb.frame_count(state) > 1
+        # Reduzir movimento: a orb fica no 1º quadro do estado (a cor ainda diz o estado)
+        animated = orb.frame_count(state) > 1 and not motion_reduced(self)
         if animated and self._timer is None:
             self._timer = self.set_interval(1 / ORB_FPS, self._next_frame)
         elif not animated and self._timer is not None:
             self._timer.stop()
             self._timer = None
+
+    def stop_animation(self):
+        if self._timer is not None:
+            self._timer.stop()
+            self._timer = None
+        self.frame = 0
 
     def _next_frame(self):
         self.frame = (self.frame + 1) % orb.frame_count(self.state)
@@ -272,7 +287,7 @@ class PixelSprite(Widget):
         self.refresh(layout=True)
 
     def watch_animated(self, animated):
-        if animated and len(self._frames) > 1 and self._timer is None:
+        if animated and len(self._frames) > 1 and self._timer is None and not motion_reduced(self):
             self._timer = self.set_interval(1 / ORB_FPS, self._next_frame)
         elif not animated and self._timer is not None:
             self._timer.stop()
@@ -337,7 +352,7 @@ class Spectrum(Widget):
 
 class VoiceStage(Vertical):
     """Tela de voz do Copilot (canvas "Visualizador de voz"): espectro dos dois
-    lados da orb, estado ("O U V I N D O"), a transcrição no centro e o VU com
+    lados da orb, estado ("OUVINDO"), a transcrição no centro e o VU com
     o nível em dB. Ocupa o corpo inteiro — o Copilot é só por voz."""
 
     COMPONENT_CLASSES = {"voice--cursor"}
@@ -377,8 +392,9 @@ class VoiceStage(Vertical):
 
     @staticmethod
     def state_label(state):
-        """'ouvindo' → 'O U V I N D O' (o espaçamento das letras do canvas)."""
-        return " ".join(str(state).upper())
+        """'ouvindo' → 'OUVINDO'. Sem o espaçamento letra a letra do canvas
+        ("O U V I N D O"): o leitor de tela soletrava (WCAG 1.3.1)."""
+        return str(state).upper()
 
     def set_state(self, state):
         try:
@@ -525,8 +541,13 @@ class ConfirmScreen(ModalScreen):
         self.query_one("#confirm-bar", Label).update(self._bar_text())
 
     def _tick(self):
-        if self._remaining() <= 0:
+        remaining = self._remaining()
+        if remaining <= 0:
             self.dismiss(False)
+            return
+        # Reduzir movimento: a contagem muda a cada 5 s (e nos últimos 5) — o texto
+        # trocando todo segundo vira anúncio repetido no leitor de tela
+        if motion_reduced(self) and remaining > 5 and remaining % 5:
             return
         self._refresh_countdown()
         self.query_one("#confirm-status", StatusLine).update(self._status())

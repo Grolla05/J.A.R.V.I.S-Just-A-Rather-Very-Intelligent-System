@@ -17,6 +17,7 @@ import core.database as database
 import core.state as state
 import frontend.app as tui_app
 import services.sessions as sessions
+import services.user_prefs as user_prefs
 from core.config import settings
 
 
@@ -67,7 +68,9 @@ class TestJarvisApp(unittest.IsolatedAsyncioTestCase):
         self._orig = settings.DB_PATH
         settings.DB_PATH = Path(path)
         self.db = database.DatabaseManager()
-        self._patches = [patch.object(sessions, "db", self.db), patch.object(tui_app, "db", self.db)]
+        # user_prefs também no banco temporário: as prefs de acessibilidade são lidas no on_mount
+        self._patches = [patch.object(sessions, "db", self.db), patch.object(tui_app, "db", self.db),
+                         patch.object(user_prefs, "db", self.db)]
         for p in self._patches:
             p.start()
 
@@ -213,7 +216,7 @@ class TestJarvisApp(unittest.IsolatedAsyncioTestCase):
             hero = app.query_one("#voice-stage")
             await pilot.press("shift+tab")
             await self._wait_for(pilot, lambda: hero.state == "pensando")
-            self.assertEqual(str(app.query_one("#voice-state").render()), "P E N S A N D O")
+            self.assertEqual(str(app.query_one("#voice-state").render()), "PENSANDO")
             self.assertIn("que horas são", str(app.query_one("#voice-text").render()))  # fala no centro
             gate.set()
             await self._wait_for(pilot, lambda: voice.spoken)
@@ -447,13 +450,13 @@ class TestJarvisApp(unittest.IsolatedAsyncioTestCase):
                 self.assertTrue(cart.has_class("-on"))
                 self.assertEqual(str(cart.query_one(".cart-icon").render()), "▣")
                 self.assertEqual(str(cart.query_one(".cart-name").render()), "APP_CONTROL")
-                self.assertEqual(str(cart.query_one(".cart-state").render()), "ON")
+                self.assertEqual(str(cart.query_one(".cart-state").render()), "● ON")
                 self.assertIn("▮", str(cart.query_one(".cart-contacts").render()))
                 await pilot.click(".cartridge")
                 await pilot.pause(0.2)
                 self.assertFalse(state_["APP_CONTROL"])
                 self.assertTrue(app.screen.query_one(".cartridge").has_class("-off"))
-                self.assertEqual(str(app.screen.query_one(".cart-state").render()), "OFF")
+                self.assertEqual(str(app.screen.query_one(".cart-state").render()), "○ OFF")
                 self.assertIn("0 de 1", str(app.screen.query_one("#session-title").render()))
 
     async def test_skills_screen_groups_by_category_and_scrolls(self):
@@ -474,7 +477,7 @@ class TestJarvisApp(unittest.IsolatedAsyncioTestCase):
                 await pilot.pause(0.3)
                 screen = app.screen
                 titles = [str(t.render()) for t in screen.query(".skills-cat-title")]
-                self.assertEqual(titles, ["AUTOMATION", "SYSTEM", "PRODUCTIVITY"])  # vazia some
+                self.assertEqual(titles, ["AUTOMAÇÃO", "SISTEMA", "PRODUTIVIDADE"])  # vazia some; rótulos em pt-BR
                 self.assertEqual(len(screen.query(".skills-rule")), 2)  # linha entre categorias
                 grids = list(screen.query(".skills-grid"))
                 self.assertEqual([len(g.query(".cartridge")) for g in grids], [6, 3, 5])

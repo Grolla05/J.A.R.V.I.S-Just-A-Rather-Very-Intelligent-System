@@ -237,6 +237,21 @@ Num terminal, o leitor de tela lê o **buffer de texto** do Windows Terminal (vi
 
 Ordem pensada por **risco e bloqueio primeiro**, depois **percepção**, **layout** e **polimento**. Cada fase cabe num PR próprio, seguindo o fluxo do projeto: testes, `CHANGES.md`, commit em pt-BR e revisão.
 
+### Status das correções (atualizado em 01/12/2026)
+
+| Fase | Status | PR |
+|---|---|---|
+| P0 — bloqueios e segurança | ✅ feita | #89 (mergeado) |
+| P1 — percepção e erros | ✅ feita | #90 (mergeado) |
+| P2 — refluxo e layout | ✅ feita | #91 (mergeado) |
+| P3 — preferências e polimento | ✅ feita (na `DEV`) | — |
+
+**Diferenças em relação ao plano:**
+- **Rótulos dos campos (8):** saíram no título da borda (`você ›`, `busca ›`), não num componente `SearchBar`.
+- **`esc Sair` no rodapé (U4):** não entrou, porque a regra do projeto é não ter "Sair" no rodapé. O `/quit` da paleta já mostra "(Esc)".
+- **Bordas por regra (18):** ficaram como estão.
+- **Pendente:** o teste com leitor de tela real (NVDA/Narrador) continua manual.
+
 ### P0 — Bloqueios e segurança · ~1–2 dias
 
 | # | Correção | Resolve | Arquivos | Teste |

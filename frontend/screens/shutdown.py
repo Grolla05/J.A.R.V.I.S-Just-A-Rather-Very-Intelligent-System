@@ -11,10 +11,12 @@ from textual.screen import Screen
 from textual.widgets import Label, Static
 
 from frontend import sprites
+from frontend.widgets import motion_reduced
 
 LINES = ("Salvando sessão…", "Encerrando stream do Ollama…", "Liberando microfone…")
 LINE_S = 0.12   # intervalo entre as linhas de encerramento
 FRAME_S = 0.1   # quadro do CRT
+REDUCED_CLOSE_S = 0.6  # Reduzir movimento: tempo para ler "Até logo" antes de fechar
 
 
 class ShutdownScreen(Screen):
@@ -36,6 +38,14 @@ class ShutdownScreen(Screen):
 
     def on_mount(self):
         self.query_one("#crt", Static).display = False
+        if motion_reduced(self):
+            # Reduzir movimento: tudo de uma vez, sem o colapso CRT, e fecha logo
+            for label, text in zip(self.query(".shutdown-line"), LINES):
+                label.update(f"{text:<32} [  OK  ]")
+                label.add_class("-ok")
+            self.query_one("#shutdown-bye", Label).update("Até logo, Senhor.")
+            self._timer = self.set_timer(REDUCED_CLOSE_S, self._finish)
+            return
         self._timer = self.set_interval(LINE_S, self._tick)
 
     def _tick(self):

@@ -14,6 +14,7 @@ from textual.containers import Grid, Horizontal, Vertical, VerticalScroll
 from textual.widgets import Label, Rule, Static
 
 from core import log
+from frontend.commands import category_label
 from frontend.layout import grid_columns
 from frontend.screens.base import JarvisScreen
 
@@ -65,13 +66,14 @@ class Cartridge(Vertical, can_focus=True):
             yield Static(self.intent, classes="cart-name", markup=False)
         with Horizontal(classes="cart-info"):
             yield Static("■", classes="cart-dot")
-            yield Static(self.category, classes="cart-cat", markup=False)
+            yield Static(category_label(self.category), classes="cart-cat", markup=False)
             yield Static(self._state_text(), classes="cart-state")
         yield Static(classes="cart-gap")
         yield CartContacts(classes="cart-contacts")
 
     def _state_text(self):
-        return "ON" if self.enabled_ else "OFF"
+        # mesmo selo do /config: forma + texto, não só a cor
+        return "● ON" if self.enabled_ else "○ OFF"
 
     def set_state(self, enabled, category_enabled=True):
         self.enabled_ = bool(enabled and category_enabled)
@@ -139,7 +141,7 @@ class SkillsScreen(JarvisScreen):
         scroll = self.query_one("#skills-scroll", VerticalScroll)
         if grids:
             scroll.mount(Rule(line_style="heavy", classes="skills-rule"))
-        scroll.mount(Label(category.upper(), classes=f"skills-cat-title -cat-{category}", markup=False))
+        scroll.mount(Label(category_label(category).upper(), classes=f"skills-cat-title -cat-{category}", markup=False))
         grid = Grid(classes="skills-grid")
         grid.category = category
         scroll.mount(grid)
@@ -169,7 +171,7 @@ class SkillsScreen(JarvisScreen):
             if not count:
                 continue
             mark = "■" if cat["enabled"] else "□"
-            legend.mount(Label(f"{mark} {cat['id']} · {count}", classes=f"legend -cat-{cat['id']}"))
+            legend.mount(Label(f"{mark} {category_label(cat['id'])} · {count}", classes=f"legend -cat-{cat['id']}"))
         self.query_one("#session-title").update(f"Cartuchos instalados · {on} de {total} ligados")
         if not total and not self.query(".skills-empty"):
             self.query_one("#skills-scroll", VerticalScroll).mount(

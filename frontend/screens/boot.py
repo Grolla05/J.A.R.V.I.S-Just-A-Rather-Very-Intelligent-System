@@ -16,6 +16,7 @@ from textual.widgets import Label, Static
 
 from core import settings
 from frontend import sprites
+from frontend.widgets import motion_reduced
 
 FPS = 8
 CLOSE_DELAY_S = 0.8
@@ -76,6 +77,8 @@ class BootScreen(Screen):
 
     # ---------------------------------------------------------------- quadros
     def _tick(self):
+        if self._logo_rows < len(LOGO) and motion_reduced(self):
+            self._logo_rows = len(LOGO) - 1  # Reduzir movimento: logo inteiro já no 1º quadro
         if self._logo_rows < len(LOGO):
             self._logo_rows += 1
             self.query_one("#boot-logo", Static).update("\n".join(sprites.scanline_reveal(LOGO, self._logo_rows)))

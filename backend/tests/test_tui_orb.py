@@ -77,9 +77,10 @@ class TestVoiceStageUnmounted(unittest.TestCase):
         stage.set_awaiting(True)
         self.assertAlmostEqual(stage.shown, 0.8)
 
-    def test_state_label_is_letter_spaced(self):
+    def test_state_label_is_plain_word(self):
+        # leitor de tela soletrava "O U V I N D O" (WCAG 1.3.1)
         from frontend.widgets import VoiceStage
-        self.assertEqual(VoiceStage.state_label("ouvindo"), "O U V I N D O")
+        self.assertEqual(VoiceStage.state_label("ouvindo"), "OUVINDO")
 
 
 if __name__ == "__main__":

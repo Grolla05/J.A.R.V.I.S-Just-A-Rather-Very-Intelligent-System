@@ -36,10 +36,10 @@ from frontend.screens.settings_rows import (
     short_label,
     summary,
 )
-from frontend.widgets import PixelSprite
+from frontend.widgets import PixelSprite, motion_reduced
 
 INTEGRATIONS = "INTEGRAÇÕES"
-MENU = ("VOZ", "MICROFONE", "ROTINAS", INTEGRATIONS, "SISTEMA", "MODELO", "SOBRE")
+MENU = ("VOZ", "MICROFONE", "ROTINAS", INTEGRATIONS, "SISTEMA", "ACESSIBILIDADE", "MODELO", "SOBRE")
 CARD_REVEAL_S = 0.06  # troca de grupo: 1 card por quadro (5 cards ≈ 0,25 s)
 
 # SISTEMA não mora no user_prefs: o estado vive no registro (Run, AutoUpdate) e no mutex do agente.
@@ -65,6 +65,8 @@ QUIPS = {
     "reminder_lead": "Antecedência ajustada. Tempo de sobra para inventar uma desculpa melhor.",
     "reminder_final": "Aviso final ajustado. Com local e rota conhecidos, vira aviso de saída.",
     "net_monitor": "De guarda no perímetro: porta nova, programa estranho, aparelho intruso. Eu aviso; o senhor decide.",
+    "reduce_motion": "Movimento ajustado. Menos espetáculo, mesma eficiência.",
+    "high_contrast": "Contraste ajustado. Nada de letra cinza escondida no escuro.",
     "net_autoblock": "Coisa claramente maliciosa eu tranco no firewall na hora. Encerrar continua sendo com o senhor.",
     "dnd_auto_meeting": "Em reunião eu seguro os alertas. Os críticos passam, claro.",
     "dnd_auto_fullscreen": "Tela cheia é sagrada. Guardo os alertas para depois.",
@@ -281,6 +283,11 @@ class SettingsScreen(JarvisScreen):
         (O fade por opacidade do Textual deixava fundo velho nas linhas.)"""
         if self._reveal_timer is not None:
             self._reveal_timer.stop()
+            self._reveal_timer = None
+        if motion_reduced(self):
+            for card in cards:
+                card.styles.visibility = "visible"
+            return
         pending = list(cards)
         for card in pending:
             card.styles.visibility = "hidden"
