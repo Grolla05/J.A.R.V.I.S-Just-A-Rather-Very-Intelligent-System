@@ -42,6 +42,7 @@ from frontend.commands import (
     plain_confirm_text,
     unescape,
 )
+from frontend.layout import apply_breakpoints
 from frontend.screens import (
     BootScreen,
     CommandPalette,
@@ -230,6 +231,7 @@ class JarvisApp(App, inherit_bindings=False):
         self._main_thread = threading.get_ident()
         self.main_screen.query_one("#attachbar").display = False
         self.main_screen.query_one("#voice-stage").display = False
+        apply_breakpoints(self.main_screen, *self.size)
         self._refresh_counts()
         self._refresh_topbar()
         self._refresh_status()
@@ -253,7 +255,7 @@ class JarvisApp(App, inherit_bindings=False):
             self._sync_net_watch()
             self._register_presence()
         else:
-            self.add_system("`[  OK  ]` Sistemas online.")
+            self.add_system("`[ OK ]` Sistemas online.")
         if self._boot_fn and self._quiet_boot:
             self._apply_start_mode()
             self._silent_boot()
@@ -484,6 +486,11 @@ class JarvisApp(App, inherit_bindings=False):
         except NoMatches:
             return  # app fechando: um worker terminou depois da tela ser desmontada
         line.update(self.status_text())
+
+    def on_resize(self, event):
+        """Refluxo da conversa (WCAG 1.4.10): -narrow/-tiny/-short (frontend/layout.py)."""
+        if self.screen_stack:
+            apply_breakpoints(self.main_screen, event.size.width, event.size.height)
 
     # --------------------------------------------------------------- watchers
     @property
@@ -1819,7 +1826,7 @@ class JarvisApp(App, inherit_bindings=False):
             name = obsidian.get_memory("nome") or "Senhor"
         except Exception:
             name = "Senhor"
-        self.call_from_thread(self.add_system, f"`[  OK  ]` Sistemas online. Bem-vindo de volta, {name}.")
+        self.call_from_thread(self.add_system, f"`[ OK ]` Sistemas online. Bem-vindo de volta, {name}.")
         try:
             self._maybe_daily_briefing()
         except Exception as e:

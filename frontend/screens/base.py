@@ -10,6 +10,7 @@ from textual.containers import Horizontal
 from textual.screen import Screen
 from textual.widgets import Footer, Static
 
+from frontend.layout import apply_breakpoints
 from frontend.widgets import StatusLine
 
 
@@ -53,9 +54,18 @@ class JarvisScreen(Screen):
         return None
 
     def on_mount(self):
+        apply_breakpoints(self, *self.app.size)
         self.set_class(bool(getattr(self.app, "critical", False)), "-critical")
         self._refresh_statusline()
         self.set_interval(self.STATUS_REFRESH_S, self._refresh_statusline)
+
+    def on_resize(self, event):
+        """Refluxo (WCAG 1.4.10): -narrow/-tiny/-short conforme o terminal."""
+        apply_breakpoints(self, event.size.width, event.size.height)
+        self.on_breakpoints()
+
+    def on_breakpoints(self):
+        """Gancho para a tela reagir ao breakpoint além do CSS (ex.: colunas)."""
 
     def _refresh_statusline(self):
         text = self.status_hint()

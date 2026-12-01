@@ -219,16 +219,21 @@ StatusLine > .status--fail { color: $j-danger; }
     border-left: outer $j-neon;
 }
 
-#voice-stage > * { width: auto; }
-#voice-row { height: 8; }
+/* Cada linha ocupa a largura toda e centraliza o próprio conteúdo: com
+   width: auto o align do pai centralizava o GRUPO (largura da linha da orb) e o
+   estado/fala/VU ficavam colados à esquerda dele. */
+#voice-stage > * { width: 100%; }
+#voice-row { height: 8; align-horizontal: center; }
+#voice-row > * { width: auto; }
 Spectrum { margin: 0 3; }
 Spectrum > .spec--lo { color: $j-ocean; }
 Spectrum > .spec--mid { color: $j-neon; }
 Spectrum > .spec--hi { color: $j-pale; }
-#voice-state { margin-top: 2; color: $j-neon; text-style: bold; }
-#voice-text { margin-top: 1; color: $j-white; }
+#voice-state { margin-top: 2; color: $j-neon; text-style: bold; text-align: center; }
+#voice-text { margin-top: 1; color: $j-white; text-align: center; padding: 0 2; }
 VoiceStage > .voice--cursor { color: $j-neon; }
-#voice-level { height: 1; margin-top: 2; }
+#voice-level { height: 1; margin-top: 2; align-horizontal: center; }
+#voice-level > * { width: auto; }
 #voice-level-label, #voice-db { color: $j-muted; }
 #voice-vu { width: auto; margin: 0 2; color: $j-neon; }
 
@@ -433,11 +438,12 @@ ProcessList > .procs--size { color: $j-muted; }
     background: $j-bg;
 }
 .cart-icon { width: 1fr; content-align: center middle; color: $j-white; text-style: bold; }
-.cart-name { width: 1fr; content-align: center middle; color: $j-white; text-style: bold; }
+.cart-name { width: 1fr; content-align: center middle; color: $j-white; text-style: bold;
+             text-wrap: nowrap; text-overflow: ellipsis; }
 .cart-info { height: 1; margin-top: 1; }
 .cart-dot { width: 2; color: $j-neon; }
-.cart-cat { width: 1fr; color: $j-muted; }
-.cart-state { width: auto; color: $j-neon; text-style: bold; }
+.cart-cat { width: 1fr; color: $j-muted; text-wrap: nowrap; text-overflow: ellipsis; }
+.cart-state { width: auto; margin-left: 1; color: $j-neon; text-style: bold; }  /* nunca cola: "automatiOFF" */
 .cart-gap { height: 1fr; }
 .cart-contacts { width: 1fr; height: 1; color: $j-contact; }
 
@@ -493,6 +499,8 @@ ProcessList > .procs--size { color: $j-muted; }
 }
 
 #timeline-title { margin-bottom: 1; }
+#log-timeline.-empty { border: none; padding: 0 2; background: transparent; }
+#log-timeline.-empty #timeline-title { margin-bottom: 0; }
 #timeline-steps { height: 3; }
 #timeline-steps Label { width: auto; height: 3; content-align: center middle; }
 #timeline-steps .step { padding: 0 2; background: $j-badge-ink; color: $j-white; text-style: bold; }
@@ -636,7 +644,7 @@ ScoreList:focus { background: $j-footer; }
     padding: 0 0 0 0;
 }
 .cfg-card:focus-within { border: double $j-neon; border-title-color: $j-neon; }
-.cfg-card-hint { color: $j-muted; padding: 0 1; }
+.cfg-card-hint { color: $j-muted; padding: 0 1; text-wrap: nowrap; text-overflow: ellipsis; }
 PrefRow > .pref--bar { color: $j-neon; }
 PrefRow > .pref--name { color: $j-text-soft; }
 PrefRow > .pref--arrow { color: $j-neon; }
@@ -787,3 +795,62 @@ HousePartyScreen { background: $j-bg; align: center middle; }
 #palette-list > .option-list--option-disabled { color: $j-neon; background: $j-panel; }
 /* a dica nunca some: a lista encolhe antes dela */
 #palette-hint { height: 1; margin: 1 0 0 0; }
+
+/* ===================== Refluxo (WCAG 1.4.10) =====================
+   frontend/layout.py põe nas telas: -narrow (< 100 colunas, ex.: 80×24),
+   -tiny (< 70, zoom de 200 %) e -short (< 24 linhas). Nada some sem aviso:
+   painéis rolam, grades perdem colunas e sprites grandes saem. */
+
+/* /status: orb sai, medidores mais justos, lateral rola; no mínimo empilha */
+StatusScreen.-narrow #status-orb-box, StatusScreen.-short #status-orb-box { display: none; }
+StatusScreen.-narrow #status-body, StatusScreen.-short #status-body { padding: 0 1; }
+StatusScreen.-narrow .meter, StatusScreen.-short .meter { padding: 0 1; }
+StatusScreen.-narrow #status-side { width: 30; padding: 0 1; }
+StatusScreen.-narrow #status-level { margin: 0 0 1 0; }
+StatusScreen.-tiny #status-body { layout: vertical; }
+StatusScreen.-tiny #status-grid { grid-gutter: 0 1; }
+StatusScreen.-tiny #status-side { width: 1fr; height: 40%; margin: 1 0 0 0; }
+
+/* /skills: 4 → 2 → 1 coluna; no mínimo o cartucho fica compacto */
+SkillsScreen.-narrow .skills-grid { grid-size: 2; }
+SkillsScreen.-tiny .skills-grid { grid-size: 1; grid-rows: 5; }
+SkillsScreen.-tiny .cartridge { height: 5; offset-y: 0; }
+SkillsScreen.-tiny .cart-tab, SkillsScreen.-tiny .cart-gap, SkillsScreen.-tiny .cart-contacts { display: none; }
+SkillsScreen.-tiny .cart-label { height: 2; border: none; }
+SkillsScreen.-tiny .cart-info { margin-top: 0; }
+SkillsScreen.-narrow #skills-scroll { padding: 0 1; }
+
+/* save slots: 2 → 1 coluna */
+SessionPicker.-tiny #slots-grid { grid-size: 1; }
+SessionPicker.-narrow #slots-scroll, SessionPicker.-narrow #slots-search { padding: 0 1; }
+
+/* /config: menu mais estreito, seções numa coluna, rosto da fala sai */
+SettingsScreen.-narrow #cfg-body { padding: 0 1; }
+SettingsScreen.-narrow #cfg-menu-box { width: 26; margin-right: 1; padding: 0; }
+SettingsScreen.-narrow #cfg-sections { layout: vertical; }
+SettingsScreen.-narrow .cfg-col { max-width: 100%; }
+SettingsScreen.-narrow #cfg-col-0 { margin-right: 0; }
+SettingsScreen.-narrow #cfg-cards { grid-size: 1; }
+SettingsScreen.-tiny #cfg-quip-face, SettingsScreen.-short #cfg-quip-face { display: none; }
+SettingsScreen.-tiny #cfg-head #cfg-sub { display: none; }
+
+/* /vault: radar (sprite) sai; no mínimo os painéis empilham */
+VaultScreen.-narrow #radar { display: none; }
+VaultScreen.-narrow #vault-body { padding: 0 1; }
+VaultScreen.-narrow #vault-search { margin: 1 1 0 1; }
+VaultScreen.-narrow #vault-tree { width: 26; margin-right: 1; }
+VaultScreen.-narrow #vault-radar { width: 22; margin-left: 1; }
+VaultScreen.-tiny #vault-body { layout: vertical; }
+VaultScreen.-tiny #vault-tree { width: 1fr; height: 30%; margin: 0 0 1 0; }
+VaultScreen.-tiny #vault-radar { width: 1fr; height: auto; max-height: 30%; margin: 1 0 0 0; }
+
+/* /log: filtros dividem a largura */
+LogScreen.-tiny .log-filter { width: 1fr; min-width: 0; margin-right: 0; padding: 0; }
+LogScreen.-narrow #log-filters, LogScreen.-narrow #log-scroll { padding: 0 1; margin: 1 1 0 1; }
+LogScreen.-narrow #log-timeline { margin: 1 1 0 1; }
+
+/* Diálogo crítico: sem o sprite em terminal baixo (o título continua) */
+ConfirmScreen.-short #confirm-icon { display: none; }
+ConfirmScreen.-short #confirm-title { height: auto; }
+ConfirmScreen.-short #confirm { padding: 0 1; }
+ConfirmScreen.-short #confirm-head { margin-bottom: 0; }

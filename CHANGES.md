@@ -2,6 +2,40 @@
 
 Registro das mudanças aplicadas no J.A.R.V.I.S.
 
+## Acessibilidade da TUI — fase P2 da auditoria
+
+**Data:** 2026-12-01
+**Escopo:** Fase **P2** (refluxo e layout) do plano em `docs/auditoria-tui/RELATORIO.md`, depois da P1 (PR #90).
+
+### Como ficou
+
+- **Refluxo por breakpoints** (WCAG 1.4.10) — `frontend/layout.py` (novo, lógica pura): `-narrow` (< 100 colunas, ex.: 80×24), `-tiny` (< 70, zoom de 200 %) e `-short` (< 24 linhas), aplicados no `on_resize` da conversa, das telas cheias (`JarvisScreen`) e do `ConfirmScreen`. No `jarvis.tcss`:
+  - `/status`: a orb sai, os medidores ficam mais justos e a lateral (agora `VerticalScroll`) rola em vez de cortar saúde/perímetro; no mínimo os painéis empilham
+  - `/skills`: grade 4 → 2 → 1 coluna (cartucho compacto no mínimo); ↑↓ andam uma linha da grade atual (`grid_columns`)
+  - Save slots: 2 → 1 coluna; a busca subiu para o topo (como no `/vault`)
+  - `/config`: menu mais estreito, seções numa coluna só, rosto da fala some — em 60×18 a fala do JARVIS saía uma letra por linha
+  - `/vault`: o sprite do radar sai; no mínimo árvore, prévia e resultados empilham
+  - `/log`: filtros dividem a largura
+  - Diálogo crítico: sem o sprite de alerta em terminal baixo (o título fica)
+- **Reticências** em rótulos de largura fixa (nome/categoria do cartucho, ajuda dos cards do `/config`) e margem entre categoria e estado (fim do `automatiOFF`); rodapé do `/skills` mais curto (`Ligar/desligar`, `Categoria`) para o `esc Voltar` caber em 80 colunas
+- **Bugs visuais**:
+  - Copilot: estado, fala e VU centralizados sob a orb (cada linha com largura total e conteúdo centralizado)
+  - `/log`: mensagem longa com recuo deslizante na coluna da mensagem (antes voltava para baixo da hora); em terminal estreito a mensagem desce inteira, recuada; coluna do módulo de 22 → 18 com `…`; timeline do último turno sem `**` do Markdown e, sem turno, em uma linha só
+  - "**1 sessão**" (era "1 sessões")
+  - Menu do `/config` alinhado: ícones `◐ ◎ ■` no lugar de `↻ ⇄ ⚙`, que ocupavam 2 células em algumas fontes
+  - Selo `[ OK ]` sem espaços sobrando nas mensagens do sistema
+- **↑↓ nas grades**: no `/skills` e nos save slots as setas para cima/baixo não andavam (o `VerticalScroll` ancestral engolia as setas). Os atalhos de seta agora ficam no próprio cartão
+- **Tab nos dois sentidos no `/config`** (WCAG 2.4.3): Shift+Tab volta no ciclo menu → opções → notícias → salvar
+- **Estados vazios**: medidor sem amostra mostra `coletando…` (não um `0%` que parece real); vault vazio diz "(vault vazio — nenhuma nota na raiz)"
+
+> `esc Sair` no rodapé (U4 do relatório) **não** entrou: a regra do projeto é não ter "Sair" no rodapé; o `/quit` da paleta já diz "(Esc)".
+
+### Testes
+
+- `tests/test_tui_reflow.py` (novo): breakpoints e colunas (puros); recuo deslizante e forma empilhada do `/log`; plural; timeline sem `**`; classes na conversa, em tela cheia e no `ConfirmScreen` (sprite some em 60×18); resize troca a classe; ↓ anda 4/2/1 no `/skills` em 120/80/60 colunas; texto do Copilot centralizado sob a orb; busca dos slots no topo; `coletando…`; timeline compacta; Tab/Shift+Tab no `/config` sem trocar o modo
+- Capturas de todas as telas em 120×36, 80×24 e 60×18 conferidas
+- Suíte completa: **1404 passaram** (`-n auto`); `ruff check .` limpo em `frontend/` e `backend/` (fora `backend/.fast/`, local)
+
 ## Acessibilidade da TUI — fase P1 da auditoria
 
 **Data:** 2026-12-01

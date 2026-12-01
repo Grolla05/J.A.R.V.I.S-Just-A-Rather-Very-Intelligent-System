@@ -14,12 +14,14 @@ from textual.widget import Widget
 from textual.widgets import Static
 
 # grupo -> (ícone, subtítulo)
+# Ícones do Geometric Shapes com largura 1 nas fontes de terminal: ↻ ⇄ ⚙ (e ◷ ◈ ▣) ocupavam 2 em
+# algumas fontes e desalinhavam os nomes do menu do /config.
 GROUP_META = {
     "VOZ": ("♪", "como o JARVIS fala com você"),
     "MICROFONE": ("◉", "como o JARVIS te escuta"),
-    "ROTINAS": ("↻", "o que o JARVIS faz sozinho, sem você pedir"),
-    "INTEGRAÇÕES": ("⇄", "contas conectadas pelo navegador"),
-    "SISTEMA": ("⚙", "Windows, agente e atualizações"),
+    "ROTINAS": ("◐", "o que o JARVIS faz sozinho, sem você pedir"),
+    "INTEGRAÇÕES": ("◎", "contas conectadas pelo navegador"),
+    "SISTEMA": ("■", "Windows, agente e atualizações"),
     "MODELO": ("◆", "cérebro local no Ollama"),
     "SOBRE": ("i", "versão e ambiente"),
 }

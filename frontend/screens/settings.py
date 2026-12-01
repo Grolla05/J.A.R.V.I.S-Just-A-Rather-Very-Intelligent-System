@@ -92,7 +92,9 @@ class SettingsScreen(JarvisScreen):
         Binding("escape", "close", "Voltar"),
         Binding("left", "adjust(-1)", "Ajustar", show=False),
         Binding("right", "adjust(1)", "Ajustar", show=False),  # o rodapé mostra o da linha (←→)
-        Binding("tab", "switch_panel", "Menu/opções"),
+        Binding("tab", "switch_panel(1)", "Menu/opções"),
+        # WCAG 2.4.3: o ciclo anda nos dois sentidos (antes só para frente)
+        Binding("shift+tab", "switch_panel(-1)", "Voltar painel", show=False),
     ]
 
     def check_action(self, action, parameters):
@@ -389,7 +391,7 @@ class SettingsScreen(JarvisScreen):
             cards[0].focus()
             self._quip(QUIPS["int_idle"])
 
-    def action_switch_panel(self):
+    def action_switch_panel(self, step=1):
         menu = self.query_one("#cfg-menu", OptionList)
         if self.group == INTEGRATIONS:
             if menu.has_focus:
@@ -404,7 +406,7 @@ class SettingsScreen(JarvisScreen):
         current = ("rows" if in_rows else "menu" if menu.has_focus
                    else "input" if self.focused is self.query_one("#cfg-news-input")
                    else "save" if self.focused is self.query_one("#cfg-news-save") else None)
-        nxt = ring[(ring.index(current) + 1) % len(ring)] if current in ring else ring[0]
+        nxt = ring[(ring.index(current) + step) % len(ring)] if current in ring else ring[0]
         if nxt == "rows":
             self._focus_rows()
         elif nxt == "input":
