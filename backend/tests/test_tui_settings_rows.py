@@ -16,7 +16,7 @@ def _styles(segs):
 
 class TestSections(unittest.TestCase):
     def test_every_pref_lives_in_exactly_one_section(self):
-        keys = [k for group in ("VOZ", "MICROFONE", "ROTINAS") for s in sr.SECTIONS[group] for k in s.keys]
+        keys = [k for group in ("VOZ", "MICROFONE", "ROTINAS", "ACESSIBILIDADE") for s in sr.SECTIONS[group] for k in s.keys]
         self.assertEqual(sorted(keys), sorted(k for g in user_prefs.GROUPS.values() for k in g))
         self.assertEqual(len(keys), len(set(keys)))
 

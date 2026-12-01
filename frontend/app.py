@@ -196,7 +196,10 @@ class JarvisApp(App, inherit_bindings=False):
         self.pending_note = None    # nota do /vault aguardando a próxima mensagem
         self.pending_docs = []      # documentos (texto/código/PDF) aguardando a próxima mensagem
         self.edit_message_id = None  # id da msg sendo editada (↑ / /edit)
-        self.copilot_typing = False  # Copilot com teclado (tecla i): conversa + prompt no lugar da tela de voz
+        self.copilot_typing = False
+        # Acessibilidade (/config → ACESSIBILIDADE): lidas no on_mount e no on_pref_changed
+        self.reduce_motion = False   # sem animação: orb parada, texto inteiro, sem CRT
+        self.high_contrast = False   # classe -hc no app (jarvis.tcss); NO_COLOR liga sozinho  # Copilot com teclado (tecla i): conversa + prompt no lugar da tela de voz
         self._voice_thread = None
         self._voice_stop = threading.Event()  # encerra o loop de voz junto com o app
         self._telemetry = ""
@@ -232,6 +235,7 @@ class JarvisApp(App, inherit_bindings=False):
         self.main_screen.query_one("#attachbar").display = False
         self.main_screen.query_one("#voice-stage").display = False
         apply_breakpoints(self.main_screen, *self.size)
+        self._apply_a11y_prefs()
         self._refresh_counts()
         self._refresh_topbar()
         self._refresh_status()
@@ -1082,9 +1086,29 @@ class JarvisApp(App, inherit_bindings=False):
     # -------------------------------------------------------------- clipboard
     CLIP_SUGGEST_COOLDOWN = 30  # s entre avisos do monitor
 
+    def _apply_a11y_prefs(self):
+        """reduce_motion / high_contrast (WCAG 2.3.3 · 1.4.3). Valem na hora.
+        Com NO_COLOR no ambiente o alto contraste liga sozinho: o Textual tira
+        as cores e o tema -hc mantém tudo legível em branco no preto."""
+        try:
+            from services import user_prefs
+            self.reduce_motion = bool(user_prefs.get("reduce_motion"))
+            hc = bool(user_prefs.get("high_contrast"))
+        except Exception as e:
+            log.debug(f"Preferências de acessibilidade indisponíveis: {e}")
+            hc = False
+        self.high_contrast = hc or bool(os.environ.get("NO_COLOR"))
+        self.set_class(self.high_contrast, "-hc")
+        self.set_class(self.reduce_motion, "-reduce-motion")
+        if self.reduce_motion:
+            for orb_widget in self.query("JarvisOrb"):
+                orb_widget.stop_animation()
+
     def on_pref_changed(self, key):
         """Chamado pelo /config ao mudar uma preferência."""
-        if key == "clipboard_monitor":
+        if key in ("reduce_motion", "high_contrast"):
+            self._apply_a11y_prefs()
+        elif key == "clipboard_monitor":
             self._sync_clipboard_monitor()
         elif key == "net_monitor":
             self._sync_net_watch()

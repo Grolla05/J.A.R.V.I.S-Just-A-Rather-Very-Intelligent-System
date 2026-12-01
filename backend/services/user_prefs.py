@@ -52,6 +52,9 @@ PREFS = {
     "dnd_auto_fullscreen": ("Silenciar em tela cheia", _ONOFF, True, _onoff_label),
     "presentation_auto": ("Modo apresentação auto", _ONOFF, True, _onoff_label),
     "presentation_open": ("Apresentação c/ PowerPoint aberto", _ONOFF, True, _onoff_label),
+    # Acessibilidade (WCAG 2.3.3 / 1.4.3): valem na hora, sem reiniciar
+    "reduce_motion": ("Reduzir movimento", _ONOFF, False, _onoff_label),
+    "high_contrast": ("Alto contraste", _ONOFF, False, _onoff_label),
 }
 
 # Grupos do menu lateral (estilo RPG) -> chaves editáveis
@@ -61,6 +64,7 @@ GROUPS = {
     "ROTINAS": ("briefing_auto", "briefing_news", "news_ai", "briefing_email", "clipboard_monitor", "auto_insights", "remote_telegram", "remote_discord", "commute_alert",
                 "event_reminders", "reminder_lead", "reminder_final", "net_monitor", "net_autoblock",
                 "dnd_auto_meeting", "dnd_auto_fullscreen", "presentation_auto", "presentation_open"),
+    "ACESSIBILIDADE": ("reduce_motion", "high_contrast"),
 }
 
 

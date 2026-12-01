@@ -2,6 +2,32 @@
 
 Registro das mudanças aplicadas no J.A.R.V.I.S.
 
+## Acessibilidade da TUI — fase P3 da auditoria
+
+**Data:** 2026-12-01
+**Escopo:** Fase **P3** (preferências, leitor de tela e padronização), a última do plano em `docs/auditoria-tui/RELATORIO.md`, depois da P2 (PR #91).
+
+### Como ficou
+
+- **Novo grupo `/config → ACESSIBILIDADE`** (`services/user_prefs.py`, `screens/settings*.py`), com 2 prefs que valem na hora (`JarvisApp.on_pref_changed` → `_apply_a11y_prefs`):
+  - **Reduzir movimento** (`reduce_motion`, WCAG 2.3.3 · 2.2.2): orb parada no 1º quadro do estado, radar e sprites sem animar, fala do JARVIS aparece inteira (sem "digitar"), cards do `/config` sem entrar um a um, valor sem piscar, logo do boot inteiro, saída sem o colapso CRT (fecha em 0,6 s) e contagem do diálogo crítico mudando a cada 5 s (todo segundo só nos últimos 5) — menos anúncio repetido no leitor de tela. Helper `widgets.motion_reduced(node)`
+  - **Alto contraste** (`high_contrast`, WCAG 1.4.3 · 1.4.11): classe `-hc` no App — branco no preto, texto secundário `#e6e6e6`, painéis sem cinza-azulado, foco e item destacado em **amarelo**, desligados legíveis. Com **`NO_COLOR`** no ambiente liga sozinho
+- **Leitor de tela** (WCAG 1.3.1): estado da voz como palavra (`OUVINDO`), não letra a letra (`O U V I N D O` era soletrado)
+- **Padronização**:
+  - Cartuchos com o mesmo selo do `/config`: `● ON` / `○ OFF` (forma + texto)
+  - Categorias em pt-BR na tela (`automação`, `produtividade`, `sistema`, `web`) — cartuchos, legenda, títulos e paleta; o id técnico segue em inglês (`commands.CATEGORY_LABELS`)
+  - `/status`: a lista de processos recebe foco (antes nada na tela era focável — WCAG 2.4.7)
+  - Atualização disponível: "aguarde…" nos 0,5 s em que as teclas são ignoradas, depois "Enter para instalar…"
+- **Testes isolados**: o `setUp` dos testes da TUI agora também põe o `user_prefs` no banco temporário (as prefs de acessibilidade são lidas no `on_mount`)
+
+### Testes
+
+- `tests/test_tui_a11y_prefs.py` (novo): prefs registradas no grupo; rótulos pt-BR e selo na paleta; estado da voz como palavra; com reduzir movimento — orb sem timer, fala inteira, sem flash, contagem a cada 5 s, saída sem CRT; alto contraste por pref (fundo preto), por `NO_COLOR` e alternando na hora; grupo ACESSIBILIDADE no menu; processos focáveis; "aguarde…" na atualização
+- `tests/test_tui_orb.py` / `test_tui_app.py`: `OUVINDO`/`PENSANDO`, `● ON`/`○ OFF`, títulos `AUTOMAÇÃO`/`SISTEMA`/`PRODUTIVIDADE`
+- Capturas do alto contraste conferidas (chat, `/config → ACESSIBILIDADE`, `/skills`, diálogo crítico)
+- `tests/test_tui_settings_rows.py`: o grupo ACESSIBILIDADE entra na conferência "cada pref numa seção só"
+- Suíte completa: **1418 passaram** (`-n auto`); `ruff check .` limpo em `frontend/` e `backend/` (fora `backend/.fast/`, local)
+
 ## Acessibilidade da TUI — fase P2 da auditoria
 
 **Data:** 2026-12-01

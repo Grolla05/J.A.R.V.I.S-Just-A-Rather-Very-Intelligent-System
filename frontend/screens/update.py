@@ -21,6 +21,7 @@ from frontend.widgets import JarvisOrb
 HEADLINE = "ATUALIZAÇÃO DISPONÍVEL!!"
 PROMPT = "Enter para instalar · Esc para adiar 24 h"
 INSTALLING = "Instalando… o J.A.R.V.I.S fecha e volta sozinho, Senhor."
+WAIT = "aguarde…"  # nos primeiros GRACE_S (teclas ignoradas para não instalar sem querer)
 
 
 def version_line(current, latest):
@@ -59,6 +60,13 @@ class UpdateScreen(Screen):
 
     def on_mount(self):
         self._opened_at = time.monotonic()
+        # Nos primeiros GRACE_S as teclas são ignoradas (de propósito): diga isso na tela
+        self.query_one("#update-prompt", Label).update(f"{WAIT} ▌")
+        self.set_timer(self.GRACE_S, self._ready)
+
+    def _ready(self):
+        if not self._pressed:
+            self.query_one("#update-prompt", Label).update(f"{PROMPT} ▌")
 
     def on_key(self, event):
         # Engole tudo: atalhos da conversa não valem por baixo desta tela

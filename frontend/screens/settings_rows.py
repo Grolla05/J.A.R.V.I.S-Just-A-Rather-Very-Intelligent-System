@@ -13,6 +13,8 @@ from textual.reactive import reactive
 from textual.widget import Widget
 from textual.widgets import Static
 
+from frontend.widgets import motion_reduced
+
 # grupo -> (ícone, subtítulo)
 # Ícones do Geometric Shapes com largura 1 nas fontes de terminal: ↻ ⇄ ⚙ (e ◷ ◈ ▣) ocupavam 2 em
 # algumas fontes e desalinhavam os nomes do menu do /config.
@@ -22,6 +24,7 @@ GROUP_META = {
     "ROTINAS": ("◐", "o que o JARVIS faz sozinho, sem você pedir"),
     "INTEGRAÇÕES": ("◎", "contas conectadas pelo navegador"),
     "SISTEMA": ("■", "Windows, agente e atualizações"),
+    "ACESSIBILIDADE": ("◇", "movimento e contraste da interface"),
     "MODELO": ("◆", "cérebro local no Ollama"),
     "SOBRE": ("i", "versão e ambiente"),
 }
@@ -54,6 +57,8 @@ SECTIONS = {
                                           "presentation_auto", "presentation_open"),
                 "alertas críticos sempre passam", 1),
     ),
+    "ACESSIBILIDADE": (Section("◇", "VISUAL", ("reduce_motion", "high_contrast"),
+                               "vale na hora · NO_COLOR no ambiente liga o alto contraste"),),
     "SISTEMA": (Section("⚙", "INICIALIZAÇÃO", ("autostart", "agent", "autoupdate", "admin"),
                         "fechar a TUI não fecha o agente da bandeja"),),
 }
@@ -98,6 +103,8 @@ HELP = {
     "dnd_auto_fullscreen": "App em tela cheia: alertas comuns ficam para depois.",
     "presentation_auto": "Slides em tela cheia fecham o mic e calam a voz.",
     "presentation_open": "PowerPoint aberto já conta como apresentação.",
+    "reduce_motion": "Sem animações: orb parada, texto aparece inteiro, sem CRT nem cards entrando.",
+    "high_contrast": "Texto branco no preto e foco em amarelo, para ler com pouca visão ou muita luz.",
     "autostart": "Sobe o agente junto com o Windows.",
     "agent": "Agente da bandeja: o atalho global abre o JARVIS de qualquer lugar.",
     "autoupdate": "No logon confere os Releases do GitHub e instala sozinho.",
@@ -227,6 +234,8 @@ class PrefRow(Widget, can_focus=True):
         self.refresh()
 
     def start_flash(self):
+        if motion_reduced(self):
+            return  # Reduzir movimento: o valor muda sem piscar
         if self._flash_timer is not None:
             self._flash_timer.stop()
         self.flash = FLASH_FRAMES
@@ -309,6 +318,10 @@ class QuipLine(Static):
         self._frame = 0
         if self._timer is not None:
             self._timer.stop()
+            self._timer = None
+        if motion_reduced(self):  # texto inteiro de uma vez, sem "digitar"
+            self._paint(len(self._text))
+            return
         self._timer = self.set_interval(1 / QUIP_FPS, self._tick)
         self._tick()
 

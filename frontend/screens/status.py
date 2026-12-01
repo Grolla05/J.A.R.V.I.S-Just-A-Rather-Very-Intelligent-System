@@ -118,8 +118,9 @@ class BarChart(Widget):
         return text
 
 
-class ProcessList(Widget):
-    """Top processos: nome (claro) · memória (apagada)."""
+class ProcessList(Widget, can_focus=True):
+    """Top processos: nome (claro) · memória (apagada). Focável (Tab): no
+    /status havia nada que recebesse foco (WCAG 2.4.7)."""
 
     COMPONENT_CLASSES = {"procs--name", "procs--size"}
     DEFAULT_CSS = "ProcessList { width: 1fr; height: auto; }"

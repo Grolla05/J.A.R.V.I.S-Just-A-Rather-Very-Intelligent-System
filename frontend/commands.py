@@ -193,6 +193,15 @@ def dropped_paths(text):
     return paths
 
 
+# Nome de exibição das categorias de skill (o id técnico segue em inglês no código
+# e nas classes CSS -cat-*): a interface é toda em pt-BR.
+CATEGORY_LABELS = {"automation": "automação", "productivity": "produtividade", "system": "sistema", "web": "web"}
+
+
+def category_label(category):
+    return CATEGORY_LABELS.get(str(category), str(category))
+
+
 # ------------------------------------------------------------ paleta (Ctrl+K)
 # Comandos que não fazem sentido sem argumento: a paleta só preenche o input.
 NEEDS_ARG = {"rename", "attach", "web", "checar", "ideia", "instalar", "baixar"}
@@ -239,7 +248,7 @@ def palette_entries(skills=(), mode="chat"):
         for skill in cat.get("skills", ()):
             on = bool(skill.get("enabled"))
             entries.append(PaletteEntry("SKILLS", skill["id"],
-                                        f"{cat.get('id', '?')} · {'ON → desligar' if on else 'OFF → ligar'}",
+                                        f"{category_label(cat.get('id', '?'))} · {'● ON → desligar' if on else '○ OFF → ligar'}",
                                         "skill", (skill["id"], not on)))
     return entries
 

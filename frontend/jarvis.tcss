@@ -26,6 +26,11 @@ $j-on-fg: #86efac;
    $j-disabled-ui: ícone, LED, trilho e ponto, ≥3:1 nos mesmos fundos. */
 $j-disabled: #74839c;
 $j-disabled-ui: #5a6882;
+/* Alto contraste (/config → ACESSIBILIDADE ou NO_COLOR): classe -hc no App */
+$j-hc-bg: #000000;
+$j-hc-fg: #ffffff;
+$j-hc-soft: #e6e6e6;
+$j-hc-focus: #ffff00;
 /* Orb pixel-art do Copilot */
 $j-orb-core: #1e6fd9;
 $j-orb-shade: #1553a8;
@@ -854,3 +859,48 @@ ConfirmScreen.-short #confirm-icon { display: none; }
 ConfirmScreen.-short #confirm-title { height: auto; }
 ConfirmScreen.-short #confirm { padding: 0 1; }
 ConfirmScreen.-short #confirm-head { margin-bottom: 0; }
+
+
+/* ===================== Alto contraste (WCAG 1.4.3 / 1.4.11) =====================
+   Pref high_contrast (ou NO_COLOR no ambiente) põe -hc no App: branco no preto,
+   texto secundário quase branco, foco em amarelo, painéis sem cinza-azulado. */
+App.-hc Screen, App.-hc JarvisScreen, App.-hc BootScreen, App.-hc UpdateScreen {
+    background: $j-hc-bg;
+    color: $j-hc-fg;
+}
+App.-hc #topbar { background: $j-hc-fg; color: $j-hc-bg; }
+App.-hc #mode-badge { background: $j-hc-bg; color: $j-hc-focus; }
+App.-hc .hint, App.-hc .msg-header, App.-hc .msg.-system .msg-body, App.-hc .meter-detail,
+App.-hc #vault-path, App.-hc .int-desc, App.-hc .cfg-card-hint, App.-hc #cfg-sub, App.-hc .slot-meta,
+App.-hc .slot-quote, App.-hc #boot-bios, App.-hc .boot-detail, App.-hc .cart-cat, App.-hc #voice-level-label,
+App.-hc #voice-db, App.-hc PrefRow > .pref--name, App.-hc #cfg-summary-off { color: $j-hc-soft; }
+App.-hc .meter, App.-hc #status-side, App.-hc .cartridge, App.-hc .cart-label, App.-hc .slot, App.-hc .cfg-card,
+App.-hc #cfg-menu-box, App.-hc #cfg-menu, App.-hc #cfg-quip-box, App.-hc #vault-tree, App.-hc #vault-preview,
+App.-hc #vault-radar, App.-hc #vault-search, App.-hc #vault-q, App.-hc #palette, App.-hc #palette-list,
+App.-hc #confirm, App.-hc #log-timeline, App.-hc CodeFence, App.-hc .int-card, App.-hc #prompt,
+App.-hc #attachbar, App.-hc Input { background: $j-hc-bg; }
+App.-hc .meter, App.-hc #status-side, App.-hc .cartridge, App.-hc .slot, App.-hc .cfg-card, App.-hc .int-card,
+App.-hc #vault-tree, App.-hc #vault-preview, App.-hc #vault-radar { border: round $j-hc-soft; }
+App.-hc .cartridge.-off .cart-tab, App.-hc .cartridge.-off .cart-dot, App.-hc .cartridge.-off .cart-contacts,
+App.-hc .cartridge.-off .cart-icon, App.-hc .cartridge.-off .cart-name, App.-hc .cartridge.-off .cart-cat,
+App.-hc .cartridge.-off .cart-state, App.-hc .int-led, App.-hc SlotBar > .slot-bar--empty,
+App.-hc PrefRow > .pref--dot-next, App.-hc PrefRow > .pref--off { color: $j-hc-soft; }
+/* foco sempre amarelo e grosso */
+App.-hc Input:focus, App.-hc Button:focus { border: tall $j-hc-focus; }
+App.-hc #prompt:focus { border: double $j-hc-focus; }
+App.-hc .cartridge:focus, App.-hc .slot:focus, App.-hc .int-card:focus, App.-hc .cfg-card:focus-within,
+App.-hc ScoreList:focus, App.-hc ProcessList:focus { border: double $j-hc-focus; }
+App.-hc #palette-list > .option-list--option-highlighted,
+App.-hc #cfg-menu > .option-list--option-highlighted,
+App.-hc ScoreList > .score--cursor,
+App.-hc PrefRow > .pref--focus { background: $j-hc-focus; color: $j-hc-bg; text-style: bold; }
+/* linha de status e rodapé */
+App.-hc .statusbar, App.-hc .statusbar Footer, App.-hc .statusbar Footer FooterKey,
+App.-hc .statusbar Footer FooterKey .footer-key--key { background: $j-hc-bg; color: $j-hc-fg; }
+App.-hc .statusbar Footer FooterKey .footer-key--key { color: $j-hc-focus; }
+/* /log */
+App.-hc LogLines > .log--time, App.-hc LogLines > .log--old, App.-hc LogLines > .log--mid,
+App.-hc LogLines > .log--DEBUG, App.-hc LogLines > .log--INFO { color: $j-hc-soft; }
+App.-hc LogLines > .log--new, App.-hc LogLines > .log--module { color: $j-hc-fg; }
+App.-hc .log-filter { background: $j-hc-bg; color: $j-hc-fg; border: round $j-hc-soft; }
+App.-hc .log-filter.-active { background: $j-hc-focus; color: $j-hc-bg; border: round $j-hc-focus; }
