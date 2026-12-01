@@ -2,6 +2,7 @@
 refluxo por breakpoints (WCAG 1.4.10), bugs visuais, Tab nos dois sentidos no
 /config e estados vazios."""
 import unittest
+from unittest.mock import patch
 
 from tests._stubs import install
 
@@ -90,8 +91,17 @@ class TestBreakpointClasses(_Base):
 
 
 class TestSkillsColumns(_Base):
+    # Lista falsa: no CI as skills reais não carregam (dependências do Windows)
+    SKILLS = [{"id": "automation", "enabled": True,
+               "skills": [{"id": f"SKILL_{n}", "enabled": True} for n in range(8)]}]
+
     async def _down_step(self, size):
+        from services import skill_settings
         app = self._app()
+        with patch.object(skill_settings, "list_skills", lambda: self.SKILLS):
+            return await self._down_step_with(app, size)
+
+    async def _down_step_with(self, app, size):
         async with app.run_test(size=size) as pilot:
             await self._send(pilot, "/skills")
             await pilot.pause(0.3)
