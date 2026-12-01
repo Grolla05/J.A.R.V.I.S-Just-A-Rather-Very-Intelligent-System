@@ -170,6 +170,8 @@ class Meter(Vertical):
         if self.unit == "%":
             top, text = 100.0, f"{current:.0f}%"
             level = sprites.load_level(current)
+            if level != "baixa":  # WCAG 1.4.1: a faixa vai em texto, não só na cor
+                text = f"{_LEVEL_LABEL[level]} · {text}"
         elif self.unit == "W":  # energia: escala pelo pico recente (mín. 200 W)
             top, text = max([POWER_MIN_TOP, *values]), f"{num(current, 0)} W"
             level = "baixa"

@@ -78,6 +78,8 @@ WEBWATCH_TICK = 300     # s entre olhadas no Web Watch (cada item tem o próprio
 REMINDER_INTERVAL = 30  # s entre checagens de lembretes (agenda + pedidos); a agenda tem cache próprio
 EXPLAIN_SNIPPET_MAX = 6000  # caracteres do trecho a explicar (cabe no contexto do modelo local)
 MIC_KHZ = 16  # taxa padrão do sr.Microphone (services/listen.py) — mostrada no topo do Copilot
+NOTIFY_PERSIST_S = 10  # s de aviso/erro na tela (o padrão de 5 s some antes de dar para ler; WCAG 2.2.1)
+_MARKUP_TAG = re.compile(r"\[/?[a-z][^\]]*\]")
 
 
 def _presentation_silent():
@@ -137,6 +139,9 @@ class JarvisApp(App, inherit_bindings=False):
         Binding("ctrl+o", "sessions", "Sessões"),
         Binding("ctrl+r", "regen", "Regenerar"),
         Binding("ctrl+t", "toggle_voice", "Voz"),
+        # Copilot por texto (WCAG 2.1.1: quem não pode falar também usa as skills).
+        # Sem priority: com o prompt focado o "i" é só uma letra digitada.
+        Binding("i", "copilot_type", "Digitar"),
         # priority: o Input do Textual usa Ctrl+K para "apagar até o fim"
         Binding("ctrl+k", "palette", "Menu", priority=True),
         # Esc: cancela a edição, interrompe o stream ou (sem nada em andamento) sai.
@@ -190,6 +195,7 @@ class JarvisApp(App, inherit_bindings=False):
         self.pending_note = None    # nota do /vault aguardando a próxima mensagem
         self.pending_docs = []      # documentos (texto/código/PDF) aguardando a próxima mensagem
         self.edit_message_id = None  # id da msg sendo editada (↑ / /edit)
+        self.copilot_typing = False  # Copilot com teclado (tecla i): conversa + prompt no lugar da tela de voz
         self._voice_thread = None
         self._voice_stop = threading.Event()  # encerra o loop de voz junto com o app
         self._telemetry = ""
@@ -211,7 +217,9 @@ class JarvisApp(App, inherit_bindings=False):
             yield Static(id="topbar-info")
         yield VerticalScroll(id="log")
         yield Static(id="attachbar")
-        yield PromptInput(id="prompt", placeholder="Fale com o JARVIS…  (Ctrl+K menu)")
+        prompt = PromptInput(id="prompt", placeholder="Fale com o JARVIS…  (Ctrl+K menu)")
+        prompt.border_title = "você ›"  # rótulo visível: o placeholder some ao digitar (WCAG 3.3.2)
+        yield prompt
         yield VoiceStage(id="voice-stage")
         # Telemetria e atalhos dividem UMA linha (canvas "JARVIS TUI")
         with Horizontal(id="statusbar", classes="statusbar"):
@@ -485,21 +493,41 @@ class JarvisApp(App, inherit_bindings=False):
 
     def watch_mode(self, mode):
         copilot = mode == "copilot"
-        self.main_screen.set_class(copilot, "-copilot")
-        prompt = self.main_screen.query_one("#prompt", PromptInput)
-        prompt.display = not copilot
-        # Copilot = tela de voz inteira (canvas): a conversa some, mas segue
-        # gravada na sessão e volta ao trocar para o Chat.
-        self.main_screen.query_one("#voice-stage").display = copilot
-        self.log_view.display = not copilot
         if not copilot:
-            prompt.focus()
+            self.copilot_typing = False
+        self.main_screen.set_class(copilot, "-copilot")
+        self._apply_body()
         self._set_voice(copilot)  # Copilot é só por voz; o Chat é só texto
         self._refresh_topbar()
         self.refresh_bindings()
 
+    def _apply_body(self):
+        """Copilot = tela de voz inteira (canvas): a conversa some, mas segue
+        gravada na sessão e volta ao trocar para o Chat. Com `copilot_typing`
+        (tecla i) a conversa e o prompt voltam, com as skills do Copilot."""
+        copilot = self.mode == "copilot"
+        voice_view = copilot and not self.copilot_typing
+        prompt = self.main_screen.query_one("#prompt", PromptInput)
+        prompt.display = not voice_view
+        prompt.border_title = "você › copilot por texto · Esc volta à voz" if copilot and not voice_view else "você ›"
+        self.main_screen.query_one("#voice-stage").display = voice_view
+        self.log_view.display = not voice_view
+        if not voice_view:
+            prompt.focus()
+        else:
+            self.set_focus(None)
+
+    def action_copilot_type(self):
+        """Tecla i no Copilot: alterna entre a tela de voz e digitar (a voz segue ligada)."""
+        if self.mode != "copilot":
+            return
+        self.copilot_typing = not self.copilot_typing
+        self._apply_body()
+        self.refresh_bindings()
+
     # Atalhos da conversa que não valem dentro das telas cheias (/status, /log…)
     _CONVERSATION_ACTIONS = {"toggle_mode", "new_session", "sessions", "regen", "toggle_voice", "cancel", "clear",
+                             "copilot_type",
                              "palette"}
 
     def check_action(self, action, parameters):
@@ -512,6 +540,8 @@ class JarvisApp(App, inherit_bindings=False):
         # ^t no Copilot não faz sentido (a voz já está ligada): some do rodapé
         if action == "toggle_voice" and self.mode == "copilot":
             return False
+        if action == "copilot_type" and (self.mode != "copilot" or isinstance(self.screen, ModalScreen)):
+            return False
         return True
 
     def watch_critical(self, critical):
@@ -520,6 +550,23 @@ class JarvisApp(App, inherit_bindings=False):
 
     def watch_busy(self, _busy):
         self._refresh_status()
+
+    # ---------------------------------------------------------- notificações
+    def notify(self, message, *, title="", severity="information", timeout=None, markup=True, log_it=True):
+        """Toast da TUI. Aviso e erro ficam NOTIFY_PERSIST_S na tela e vão para o
+        /log (WCAG 3.3.1/4.1.3: antes sumiam em 5 s sem deixar rastro). Telas e
+        widgets chamam self.notify, que chega aqui. `log_it=False` = o aviso veio
+        do próprio log (_TuiLogHandler), não registra de novo."""
+        if severity in ("warning", "error"):
+            if timeout is None:
+                timeout = NOTIFY_PERSIST_S
+            if log_it:
+                text = str(message)
+                if markup:
+                    text = _MARKUP_TAG.sub("", text)
+                text = f"{title}: {text}" if title else text
+                (log.error if severity == "error" else log.warning)(f"[TUI] {text}", shown=True)
+        super().notify(message, title=title, severity=severity, timeout=timeout, markup=markup)
 
     # ---------------------------------------------------------------- actions
     def action_toggle_mode(self):
@@ -573,6 +620,9 @@ class JarvisApp(App, inherit_bindings=False):
             return
         if self.busy:
             self.workers.cancel_group(self, "chat")
+            return
+        if self.copilot_typing:  # Esc no Copilot por texto volta à tela de voz, não sai
+            self.action_copilot_type()
             return
         self.shutdown_jarvis()
 
@@ -1567,8 +1617,11 @@ class JarvisApp(App, inherit_bindings=False):
             # tela, o "s" não executa a ação nova (core/pending.py).
             pending_id = pending.get("id")
             yes, no = confirm_labels(pending.get("type"))
+            from core import pending as pending_mod
             self.push_screen(ConfirmScreen(plain_confirm_text(text), deadline=pending.get("timeout"),
-                                           yes=yes, no=no),
+                                           yes=yes, no=no,
+                                           # "+" no modal estende a própria pendência (WCAG 2.2.1)
+                                           on_extend=lambda s, pid=pending_id: pending_mod.extend(pid, s)),
                              lambda approved, pid=pending_id: self._resolve_critical(approved, pid))
 
     def _resolve_critical(self, approved, pending_id=None):
@@ -1814,8 +1867,10 @@ class _TuiLogHandler(logging.Handler):
 
     def emit(self, record):
         try:
+            if getattr(record, "tui_shown", False):
+                return  # o toast já saiu pelo JarvisApp.notify
             msg = _ANSI.sub("", record.getMessage())[:300]
             severity = "error" if record.levelno >= logging.ERROR else "warning"
-            self._app._call_ui(lambda: self._app.notify(msg, severity=severity))
+            self._app._call_ui(lambda: self._app.notify(msg, severity=severity, log_it=False))
         except Exception:
             pass  # handler de log: logar aqui entraria em recursão

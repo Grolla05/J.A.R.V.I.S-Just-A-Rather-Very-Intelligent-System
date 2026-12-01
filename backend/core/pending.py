@@ -96,6 +96,18 @@ def active(clock=time.time):
         return current
 
 
+def extend(pending_id, seconds, clock=time.time):
+    """Dá mais `seconds` à pendência `pending_id` ainda válida (WCAG 2.2.1: quem
+    lê ou digita devagar pede mais tempo no ConfirmScreen). Devolve o novo prazo
+    (epoch) ou None se ela já venceu, foi resolvida ou trocada por outra."""
+    with _lock:
+        current = state.pending_critical_action
+        if not current or current.get("id") != pending_id or _expired(current, clock()):
+            return None
+        current["timeout"] = (current.get("timeout") or clock()) + seconds
+        return current["timeout"]
+
+
 def take(pending_id=None, clock=time.time):
     """Retira a pendência de forma atômica → (ação | None, OK | EMPTY | EXPIRED | REPLACED).
 
