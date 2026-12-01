@@ -435,18 +435,32 @@ class VoiceStage(Vertical):
 
 
 class ConfirmScreen(ModalScreen):
-    """Confirmação s/n de ação crítica do Copilot; expira sozinha (= não)."""
+    """Confirmação s/n de ação crítica do Copilot; expira sozinha (= não).
+
+    `+` dá mais CONFIRM_SECONDS (até EXTEND_MAX vezes — WCAG 2.2.1). Com
+    `on_extend(segundos)` (pendência do core/pending.py), o prazo da própria
+    pendência é estendido junto; devolve o novo prazo ou None (já resolvida)."""
+
+    EXTEND_MAX = 2
+    # Padrão seguro também no auto-foco do Textual: sem isto, sob carga ele podia
+    # focar o 1º botão ("sim") depois do focus() do on_mount.
+    AUTO_FOCUS = "#confirm-no"
 
     BINDINGS = [
         Binding("s,y", "dismiss(True)", "Confirmar"),
         Binding("n,escape", "dismiss(False)", "Cancelar"),
+        Binding("plus,equals_sign", "extend", "+30 s", key_display="+"),
     ]
 
-    def __init__(self, question, deadline=None, title="AÇÃO CRÍTICA", yes="Encerrar", no="Manter"):
+    def __init__(self, question, deadline=None, title="AÇÃO CRÍTICA", yes="Encerrar", no="Manter",
+                 on_extend=None):
         super().__init__()
         self._question = question
         self._title, self._yes, self._no = title, yes, no
         self._deadline = time.time() + CONFIRM_SECONDS if deadline is None else deadline
+        self._total = max(CONFIRM_SECONDS, self._remaining())  # p/ a barra: 100 % = prazo atual
+        self._on_extend = on_extend
+        self.extensions = 0
 
     def compose(self) -> ComposeResult:
         with Vertical(id="confirm"):
@@ -457,13 +471,19 @@ class ConfirmScreen(ModalScreen):
             yield Label(self._bar_text(), id="confirm-bar")
             yield Label(self._expiry_text(), id="confirm-expiry", classes="hint")
             with Horizontal(id="confirm-buttons"):
-                yield Button(f"▶ s · {self._yes}", id="confirm-yes")
-                yield Button(f"n · {self._no}", id="confirm-no")
+                yield Button(self._button_label("yes", False), id="confirm-yes")
+                yield Button(self._button_label("no", True), id="confirm-no")
         # Mesma linha única da tela principal (telemetria + atalhos), mas com
         # os atalhos deste modal (s/n) — o Footer só enxerga a própria Screen.
         with Horizontal(id="confirm-statusbar", classes="statusbar"):
             yield StatusLine(id="confirm-status", classes="status-left")
             yield Footer(show_command_palette=False)
+
+    def _button_label(self, which, focused):
+        """O "▶" segue o foco: o padrão seguro ("Manter") é que parece o padrão,
+        não o destrutivo (antes "▶ s · Encerrar" chamava o olho mesmo sem foco)."""
+        key, text = ("s", self._yes) if which == "yes" else ("n", self._no)
+        return f"{'▶ ' if focused else ''}{key} · {text}"
 
     def _status(self):
         status = getattr(self.app, "status_text", None)
@@ -473,11 +493,14 @@ class ConfirmScreen(ModalScreen):
         return max(0, int(round(self._deadline - time.time())))
 
     def _expiry_text(self):
-        return f"Expira em {self._remaining()} s — sem resposta, nada é feito."
+        text = f"Expira em {self._remaining()} s — sem resposta, nada é feito."
+        if self.extensions < self.EXTEND_MAX:
+            text += f"\nTecla + dá mais {CONFIRM_SECONDS} s."
+        return text
 
     def _bar_text(self):
-        """Contagem regressiva em blocos (1 bloco por segundo, até 30)."""
-        return sprites.block_bar(self._remaining() / CONFIRM_SECONDS * 100, CONFIRM_SECONDS, "█", "░")
+        """Contagem regressiva em blocos (30 blocos = prazo total, já com os +30 s)."""
+        return sprites.block_bar(self._remaining() / self._total * 100, CONFIRM_SECONDS, "█", "░")
 
     def on_mount(self):
         # Foco no "Manter" (padrão seguro) — e a mudança de foco é o que faz o
@@ -486,13 +509,42 @@ class ConfirmScreen(ModalScreen):
         self.query_one("#confirm-status", StatusLine).update(self._status())
         self.set_interval(1, self._tick)
 
+    def on_descendant_focus(self, event):
+        # query (não query_one): o auto-foco pode chegar no "sim" antes do "não" montar
+        for button in self.query("#confirm-buttons Button").results(Button):
+            which = "yes" if button.id == "confirm-yes" else "no"
+            button.label = self._button_label(which, button is event.widget)
+
+    def _refresh_countdown(self):
+        self.query_one("#confirm-expiry", Label).update(self._expiry_text())
+        self.query_one("#confirm-bar", Label).update(self._bar_text())
+
     def _tick(self):
         if self._remaining() <= 0:
             self.dismiss(False)
             return
-        self.query_one("#confirm-expiry", Label).update(self._expiry_text())
-        self.query_one("#confirm-bar", Label).update(self._bar_text())
+        self._refresh_countdown()
         self.query_one("#confirm-status", StatusLine).update(self._status())
+
+    def check_action(self, action, parameters):
+        if action == "extend" and self.extensions >= self.EXTEND_MAX:
+            return False  # some do rodapé quando acabam as extensões
+        return True
+
+    def action_extend(self):
+        if self.extensions >= self.EXTEND_MAX:
+            return
+        if self._on_extend is not None:
+            deadline = self._on_extend(CONFIRM_SECONDS)
+            if deadline is None:
+                return  # a pendência já venceu ou foi resolvida: o tick fecha a tela
+            self._deadline = deadline
+        else:
+            self._deadline += CONFIRM_SECONDS
+        self.extensions += 1
+        self._total = max(self._total, self._remaining())
+        self._refresh_countdown()
+        self.refresh_bindings()
 
     def on_button_pressed(self, event: Button.Pressed):
         self.dismiss(event.button.id == "confirm-yes")

@@ -426,7 +426,7 @@ class TestScreens(_DbCase, unittest.IsolatedAsyncioTestCase):
                 self.assertTrue(scores.can_focus)
                 scores.focus()
                 await pilot.pause()
-                self.assertIn("▶ 0.92", str(scores.render()))  # cursor visível com foco
+                self.assertIn("▶★ 0.92", str(scores.render()))  # cursor visível com foco
                 await pilot.press("down", "enter")
                 await self._wait(pilot, lambda: client.read == "Sobre mim.md")
                 self.assertEqual(str(app.screen.query_one("#vault-path").render()), "Sobre mim.md")
@@ -447,7 +447,7 @@ class TestScreens(_DbCase, unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(str(app.screen.query_one("#radar-state").render()), "varredura 8/8")
                 scores = app.screen.query_one("#vault-results")
                 self.assertEqual(scores.rows[0][1], "rotina")             # lista de scores, sem OptionList
-                self.assertRegex(str(scores.render()), r"^\s*\d\.\d\d rotina")
+                self.assertRegex(str(scores.render()), r"^\s*★ \d\.\d\d rotina")  # melhor com ★, não só cor
                 self.assertRegex(str(app.screen.query_one("#vault-count").render()), r"resultados · \d+ ms")
                 await pilot.click("#vault-use")
                 await pilot.pause(0.2)

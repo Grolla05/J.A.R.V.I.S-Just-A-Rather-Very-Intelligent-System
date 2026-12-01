@@ -70,7 +70,9 @@ class CommandPalette(ModalScreen):
     def compose(self) -> ComposeResult:
         with Vertical(id="palette"):
             yield Label("▶ SELECT", id="palette-title")
-            yield Input(placeholder="buscar comando, skill ou ação…", id="palette-filter")
+            search = Input(placeholder="buscar comando, skill ou ação…", id="palette-filter")
+            search.border_title = "busca ›"  # rótulo visível (WCAG 3.3.2)
+            yield search
             yield OptionList(id="palette-list")
             yield Label("↑↓ navega · Enter executa · Esc fecha", id="palette-hint", classes="hint")
 

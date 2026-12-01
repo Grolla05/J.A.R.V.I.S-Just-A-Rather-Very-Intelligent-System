@@ -156,7 +156,9 @@ class LogScreen(JarvisScreen):
         with Vertical(id="log-timeline"):
             yield Label("", id="timeline-title", classes="hint")
             yield Horizontal(id="timeline-steps")
-        yield Input(placeholder="buscar no log (Enter mantém · Esc limpa)", id="log-search")
+        search = Input(placeholder="buscar no log (Enter mantém · Esc limpa)", id="log-search")
+        search.border_title = "busca ›"  # rótulo visível (WCAG 3.3.2)
+        yield search
         with VerticalScroll(id="log-scroll"):
             yield LogLines(id="log-lines")
 
@@ -174,7 +176,8 @@ class LogScreen(JarvisScreen):
     def _set_title(self):
         state = "pausado" if self.paused else "seguindo"
         search = f" · busca: {self.query_text}" if self.query_text else ""
-        self.query_one("#session-title", Static).update(f"{self.HEADLINE} · {state}{search}")
+        level = f" · filtro: {self.level}" if self.level != "TODOS" else ""
+        self.query_one("#session-title", Static).update(f"{self.HEADLINE} · {state}{level}{search}")
 
     def _buffer(self):
         from core.logger import log
@@ -215,7 +218,13 @@ class LogScreen(JarvisScreen):
 
     def _mark_filters(self):
         for level in LEVELS:
-            self.query_one(f"#filter-{level.lower()}", Button).set_class(level == self.level, "-active")
+            active = level == self.level
+            button = self.query_one(f"#filter-{level.lower()}", Button)
+            button.set_class(active, "-active")
+            # WCAG 1.4.1: o filtro ativo não é só a cor — "▸" no botão e o nome no topo
+            button.label = f"▸ {level}" if active else level
+        if self.is_mounted:
+            self._set_title()
 
     def on_button_pressed(self, event: Button.Pressed):
         if event.button.id and event.button.id.startswith("filter-"):

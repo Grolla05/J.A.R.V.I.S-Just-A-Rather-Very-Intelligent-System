@@ -2,6 +2,35 @@
 
 Registro das mudanças aplicadas no J.A.R.V.I.S.
 
+## Acessibilidade da TUI — fase P1 da auditoria
+
+**Data:** 2026-12-01
+**Escopo:** Fase **P1** (percepção e erros) do plano em `docs/auditoria-tui/RELATORIO.md`, depois da P0 (PR #89).
+
+### Como ficou
+
+- **Avisos e erros que ficam** (`frontend/app.py` → `JarvisApp.notify`; `core/logger.py`): todo `notify` de aviso/erro (das telas também) fica **10 s** na tela (`NOTIFY_PERSIST_S`; antes ~5 s) e vai para o `/log` como `[TUI] …` (markup removido, com o título). `log.warning/error(..., shown=True)` marca o registro e o `_TuiLogHandler` não repete o toast (WCAG 3.3.1 · 4.1.3)
+- **Diálogo crítico com mais tempo** (`frontend/widgets.py` → `ConfirmScreen`; `core/pending.py` → `extend`):
+  - Tecla **`+`** dá mais 30 s, até 2 vezes; a dica "Tecla + dá mais 30 s." aparece numa linha própria e o atalho some do rodapé quando acabam as extensões (WCAG 2.2.1)
+  - Na pendência real, o `+` estende **a própria pendência** (`pending.extend(id, s)`): o "sim" depois do prazo original ainda vale; pendência resolvida/trocada não é estendida
+  - O `▶` segue o foco e o padrão seguro parece o padrão: "Manter" com foco = fundo + borda branca; "Encerrar" sem foco é só contorno vermelho (cheio só com foco). `AUTO_FOCUS = "#confirm-no"` garante o foco no seguro mesmo sob carga
+- **Estado nunca só por cor** (WCAG 1.4.1):
+  - `/log`: filtro ativo com `▸` no botão e `filtro: WARN` no topo; `INFO` em cor neutra (cor forte só em WARN/ERROR); botões com largura fixa para o `▸ ERROR` caber
+  - `/status`: medidor em faixa moderada/alta mostra `MODERADA · 70%` / `ALTA · 90%`
+  - `/vault`: melhor resultado com `★`
+- **Rótulos visíveis nos campos** (WCAG 3.3.2): `você ›` no prompt e `busca ›` na paleta e no `/log`, no título da borda — não somem ao digitar, como o placeholder
+- **Copilot por texto** (WCAG 2.1.1): no Copilot, **`i`** troca a tela de voz pela conversa + prompt (`você › copilot por texto · Esc volta à voz`) com as skills do Copilot; Esc volta à voz (não sai do app); voltar ao Chat desliga. No Chat o `i` é só uma letra
+- **Paleta**: altura fixa (80 %, máx. 32 linhas) com a lista em `1fr` — o `max-height` em `vh` da P0 deixava a moldura alta demais em 120×36
+
+### Testes
+
+- `tests/test_tui_a11y.py` (novo): toast de aviso com 10 s e `[TUI]` no `/log`; informação não vai ao log; markup/título; handler não repete o que já apareceu; `+` estende 2× e para; extensão recusada pela pendência; `▶` segue o foco; filtro `▸` + topo; `MODERADA`/`ALTA`; rótulos; Copilot por texto (`i`, envia em modo copilot, Esc volta à voz), `i` é letra no Chat, voltar ao Chat zera
+- `tests/test_pending.py`: `extend` válido, de outro id, vencido e sem pendência
+- `tests/test_tui_app.py` / `test_tui_phase34.py`: medidor com `ALTA · 90%`; vault com `★`
+- Corrigido no caminho: sob carga o ConfirmScreen podia focar o "sim" (auto-foco depois do `focus()` do `on_mount`) e o `on_descendant_focus` quebrava com o "não" ainda não montado — `AUTO_FOCUS = "#confirm-no"` + `query()`
+- Suíte completa: **1389 passaram** (`-n auto`); `ruff check .` limpo em `frontend/` e `backend/` (fora `backend/.fast/`, local)
+- Capturas conferidas: ConfirmScreen (antes/depois do `+`), Copilot por texto, filtro do `/log`, paleta em 120×36 e 60×18
+
 ## Acessibilidade da TUI — fase P0 da auditoria
 
 **Data:** 2026-12-01

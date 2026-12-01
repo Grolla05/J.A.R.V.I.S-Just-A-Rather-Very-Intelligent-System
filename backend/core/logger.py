@@ -138,11 +138,15 @@ class JarvisLogger:
     def info(self, msg): 
         self.logger.info(f"{Fore.GREEN}[INFO]{Style.RESET_ALL} {msg}", stacklevel=2)
 
-    def warning(self, msg): 
-        self.logger.warning(f"{Fore.YELLOW}[WARN]{Style.RESET_ALL} {msg}", stacklevel=2)
+    def warning(self, msg, shown=False):
+        """`shown=True`: o aviso já apareceu na TUI (toast) — o handler da TUI
+        não notifica de novo; o registro só vai para o /log e o arquivo."""
+        self.logger.warning(f"{Fore.YELLOW}[WARN]{Style.RESET_ALL} {msg}", stacklevel=2,
+                            extra={"tui_shown": shown})
 
-    def error(self, msg): 
-        self.logger.error(f"{Fore.RED}[ERROR]{Style.RESET_ALL} {msg}", stacklevel=2)
+    def error(self, msg, shown=False):
+        self.logger.error(f"{Fore.RED}[ERROR]{Style.RESET_ALL} {msg}", stacklevel=2,
+                          extra={"tui_shown": shown})
 
     def critical(self, msg): 
         self.logger.critical(f"{Fore.RED}{Style.BRIGHT}[CRITICAL]{Style.RESET_ALL} {msg}", stacklevel=2)

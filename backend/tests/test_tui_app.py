@@ -412,7 +412,7 @@ class TestJarvisApp(unittest.IsolatedAsyncioTestCase):
             await pilot.pause(0.3)
             self.assertIsInstance(app.screen, tui_app.StatusScreen)
             cpu = app.screen.query_one("#meter-cpu")
-            self.assertEqual(str(cpu.query_one(".meter-value").render()), "90%")
+            self.assertEqual(str(cpu.query_one(".meter-value").render()), "ALTA · 90%")  # faixa em texto (WCAG 1.4.1)
             self.assertTrue(cpu.has_class("-alta"))
             self.assertIn("█", str(cpu.query_one(".meter-chart").render()))
             self.assertEqual(str(app.screen.query_one("#status-level").render()), "ALTA")

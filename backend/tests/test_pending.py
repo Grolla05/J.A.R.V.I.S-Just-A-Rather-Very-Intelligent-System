@@ -27,6 +27,22 @@ class PendingCase(unittest.TestCase):
         state.pending_critical_action = self._saved
 
 
+class TestExtend(PendingCase):
+    """"+" no ConfirmScreen dá mais tempo à pendência (WCAG 2.2.1)."""
+
+    def test_extend_valid_action(self):
+        action_id = pending.arm("X", "P?", _noop, clock=lambda: 100.0)
+        self.assertEqual(pending.extend(action_id, 30, clock=lambda: 120.0), 160.0)
+        self.assertEqual(state.pending_critical_action["timeout"], 160.0)
+
+    def test_extend_refuses_other_id_or_expired(self):
+        action_id = pending.arm("X", "P?", _noop, clock=lambda: 100.0)
+        self.assertIsNone(pending.extend("outro", 30, clock=lambda: 110.0))
+        self.assertIsNone(pending.extend(action_id, 30, clock=lambda: 131.0))  # já venceu
+        state.pending_critical_action = None
+        self.assertIsNone(pending.extend(action_id, 30, clock=lambda: 110.0))
+
+
 class TestArmTake(PendingCase):
     def test_arm_creates_action_with_id(self):
         action_id = pending.arm("X", "Pergunta?", _noop, target="chrome.exe", clock=lambda: 100.0)

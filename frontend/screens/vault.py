@@ -23,7 +23,7 @@ from frontend.screens.base import JarvisScreen
 from frontend.widgets import JarvisMarkdown, PixelSprite
 
 PREVIEW_MAX = 6000  # caracteres da nota na prévia
-SCORE_NAME_MAX = 16  # caracteres do nome da nota na lista de scores (painel de 24 colunas úteis − "▶ ")
+SCORE_NAME_MAX = 15  # nome da nota na lista de scores (24 colunas úteis − "▶★ " − score)
 
 
 def _client():
@@ -91,7 +91,9 @@ class ScoreList(Widget, can_focus=True):
                 text.append("\n")
             here = self.has_focus and i == self.cursor
             start = len(text)
-            text.append("▶ " if here else "  ")
+            text.append("▶" if here else " ")
+            # WCAG 1.4.1: o melhor resultado leva "★", não só o ciano
+            text.append("★ " if i == 0 else "  ", top if i == 0 else rest)
             text.append(score, top if i == 0 else rest)
             text.append(f" {name}")
             if here:

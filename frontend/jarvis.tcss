@@ -174,6 +174,15 @@ StatusLine > .status--fail { color: $j-danger; }
 
 #prompt:focus { border: double $j-neon; }
 
+/* Rótulo dos campos ("você ›", "busca ›") na borda: segue visível depois de
+   digitar, ao contrário do placeholder (WCAG 3.3.2) */
+#prompt, #palette-filter, #log-search {
+    border-title-align: left;
+    border-title-color: $j-user;
+    border-title-style: bold;
+}
+#palette-filter, #log-search { border-title-color: $j-neon; }
+
 /* Telemetria (esquerda) + atalhos (direita) numa linha só */
 .statusbar {
     dock: bottom;
@@ -303,9 +312,24 @@ ConfirmScreen { background: $j-scanline 75%; }
     margin-right: 2;
 }
 
+/* Sem foco o destrutivo é contorno vermelho; cheio só com foco. O botão com
+   foco (padrão: "Manter") é o que mais chama o olho — com "▶" e borda branca. */
 #confirm-yes {
+    background: $j-panel;
+    color: $j-danger-soft;
+    border: tall $j-danger-strong;
+    text-style: bold;
+}
+#confirm-yes:focus {
     background: $j-danger-strong;
     color: $j-white;
+    border: tall $j-white;
+    text-style: bold;
+}
+#confirm-no:focus {
+    background: $j-select;
+    color: $j-white;
+    border: tall $j-white;
     text-style: bold;
 }
 
@@ -446,6 +470,7 @@ ProcessList > .procs--size { color: $j-muted; }
 /* --- /log: filtros, timeline e linhas --- */
 #log-filters { height: 3; padding: 0 2; margin-top: 1; }
 .log-filter {
+    width: 13;  /* cabe "▸ ERROR" sem quebrar (o ▸ marca o filtro ativo além da cor) */
     min-width: 9;
     height: 3;
     margin-right: 1;
@@ -486,7 +511,7 @@ LogLines > .log--old { color: $j-muted; }
 LogLines > .log--mid { color: $j-text-soft; }
 LogLines > .log--new { color: $j-white; }
 LogLines > .log--DEBUG { color: $j-muted; text-style: bold; }
-LogLines > .log--INFO { color: $j-neon; text-style: bold; }
+LogLines > .log--INFO { color: $j-text-soft; }  /* neutro: cor forte só em WARN/ERROR */
 LogLines > .log--WARN { color: $j-warn; text-style: bold; }
 LogLines > .log--ERROR { color: $j-danger-soft; text-style: bold; }
 LogLines > .log--CRITICAL { color: $j-danger; text-style: bold reverse; }
@@ -740,8 +765,8 @@ HousePartyScreen { background: $j-bg; align: center middle; }
 #palette {
     width: 84;
     max-width: 95%;
-    height: auto;
-    max-height: 95%;
+    height: 80%;  /* fixa: a lista ocupa o que sobra (1fr) e a dica sempre cabe, até no zoom 200 % */
+    max-height: 32;
     border: double $j-neon;
     background: $j-panel;
     padding: 0 1;
@@ -751,8 +776,7 @@ HousePartyScreen { background: $j-bg; align: center middle; }
 #palette-filter:focus { border: tall $j-neon; }
 /* nowrap + ellipsis: descrição longa vira "…" em vez de quebrar para a coluna 0 */
 #palette-list {
-    height: auto;
-    max-height: 40vh;  /* encolhe com o terminal (zoom 200 %): a dica cabe embaixo */
+    height: 1fr;
     background: $j-panel;
     border: none;
     margin-top: 1;
