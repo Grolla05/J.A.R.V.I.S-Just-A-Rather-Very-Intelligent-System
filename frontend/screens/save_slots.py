@@ -14,6 +14,7 @@ from textual.binding import Binding
 from textual.containers import Grid, Horizontal, Vertical, VerticalScroll
 from textual.widgets import Input, Label, Static
 
+from frontend.layout import grid_columns
 from frontend.screens.base import JarvisScreen
 from frontend.widgets import format_slot_when
 
@@ -63,6 +64,15 @@ class SlotBar(Static):
 class SlotCard(Vertical, can_focus=True):
     """Cartão de um save. `-current` marca a sessão aberta."""
 
+    # Setas no próprio cartão: o VerticalScroll ancestral tem bindings de rolagem
+    # nas setas e as engolia antes de chegarem à tela (↑↓ não andavam na grade).
+    BINDINGS = [
+        Binding("up", "screen.move_row(-1)", show=False),
+        Binding("down", "screen.move_row(1)", show=False),
+        Binding("left", "screen.move(-1)", show=False),
+        Binding("right", "screen.move(1)", show=False),
+    ]
+
     def __init__(self, slot, session, current=False):
         super().__init__(classes="slot")
         self.slot = slot
@@ -102,10 +112,15 @@ class SlotCard(Vertical, can_focus=True):
         self.screen.open_slot(self)
 
 
+def sessions_label(n):
+    """'1 sessão' / '3 sessões' (o topo dizia "1 sessões")."""
+    return f"{n} sessão" if n == 1 else f"{n} sessões"
+
+
 class SessionPicker(JarvisScreen):
     BADGE = "CARREGAR"
     HEADLINE = "Escolha um save"
-    COLUMNS = 2
+    COLUMNS = 2  # no terminal largo; 1 no estreito (frontend.layout.grid_columns)
     DELETE_CONFIRM_S = 3.0
 
     BINDINGS = [
@@ -114,8 +129,8 @@ class SessionPicker(JarvisScreen):
         Binding("delete", "delete", "Apagar"),
         Binding("slash", "search", "Busca"),
         Binding("escape", "back", "Voltar"),
-        Binding("up", "move(-2)", show=False),
-        Binding("down", "move(2)", show=False),
+        Binding("up", "move_row(-1)", show=False),
+        Binding("down", "move_row(1)", show=False),
         Binding("left", "move(-1)", show=False),
         Binding("right", "move(1)", show=False),
     ]
@@ -129,12 +144,17 @@ class SessionPicker(JarvisScreen):
         self._service = service
         self._pending_delete = None  # (id, instante) do 1º Del
 
+    @property
+    def columns(self):
+        return grid_columns(self.app.size.width, self.COLUMNS)
+
     def body(self) -> ComposeResult:
-        with VerticalScroll(id="slots-scroll"):
-            yield Grid(id="slots-grid")
+        # Busca no topo, como no /vault (antes ficava colada no rodapé, longe dos cartões)
         with Horizontal(id="slots-search"):
             yield Label("busca ›", id="slots-search-label")
             yield Input(placeholder="trecho da conversa ou título  (/ para buscar)", id="slots-filter")
+        with VerticalScroll(id="slots-scroll"):
+            yield Grid(id="slots-grid")
 
     def on_mount(self):
         super().on_mount()
@@ -153,8 +173,7 @@ class SessionPicker(JarvisScreen):
             grid.mount_all(cards)
         else:
             grid.mount(Label("Nenhuma sessão salva ainda.", classes="hint"))
-        self.query_one("#session-title", Static).update(
-            f"{self.HEADLINE} · {len(self._sessions)} sessões")
+        self.query_one("#session-title", Static).update(f"{self.HEADLINE} · {sessions_label(len(self._sessions))}")
         self.call_after_refresh(self._after_rebuild, focus_id)
 
     def _after_rebuild(self, focus_id):
@@ -186,8 +205,11 @@ class SessionPicker(JarvisScreen):
         index = cards.index(card) + step
         if 0 <= index < len(cards):
             cards[index].focus()
-        elif step < 0 and index < 0 and step == -self.COLUMNS:
+        elif step < 0 and index < 0 and step == -self.columns:
             self.query_one("#slots-filter", Input).focus()
+
+    def action_move_row(self, direction):
+        self.action_move(direction * self.columns)
 
     def action_search(self):
         self.query_one("#slots-filter", Input).focus()

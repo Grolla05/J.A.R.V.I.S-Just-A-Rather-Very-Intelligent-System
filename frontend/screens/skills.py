@@ -14,6 +14,7 @@ from textual.containers import Grid, Horizontal, Vertical, VerticalScroll
 from textual.widgets import Label, Rule, Static
 
 from core import log
+from frontend.layout import grid_columns
 from frontend.screens.base import JarvisScreen
 
 # Ícone de 1 célula por palavra-chave do INTENT (fallback ◆). Ordem importa:
@@ -40,6 +41,15 @@ class CartContacts(Static):
 
 class Cartridge(Vertical, can_focus=True):
     """Cartucho de uma skill. `-on`/`-off` + `-cat-<categoria>` dão a cor."""
+
+    # Setas no próprio cartão: o VerticalScroll ancestral tem bindings de rolagem
+    # nas setas e as engolia antes de chegarem à tela (↑↓ não andavam na grade).
+    BINDINGS = [
+        Binding("up", "screen.move_row(-1)", show=False),
+        Binding("down", "screen.move_row(1)", show=False),
+        Binding("left", "screen.move(-1)", show=False),
+        Binding("right", "screen.move(1)", show=False),
+    ]
 
     def __init__(self, intent, category, enabled, category_enabled=True):
         super().__init__(classes=f"cartridge -cat-{category}")
@@ -81,15 +91,19 @@ class SkillsScreen(JarvisScreen):
 
     BINDINGS = [
         Binding("escape", "close", "Voltar"),
-        Binding("space", "toggle", "Liga/desliga"),
+        Binding("space", "toggle", "Ligar/desligar"),
         Binding("enter", "toggle", "Liga/desliga", show=False),
-        Binding("c", "toggle_category", "Categoria inteira"),
-        Binding("up", "move(-4)", show=False),
-        Binding("down", "move(4)", show=False),
+        Binding("c", "toggle_category", "Categoria"),
+        Binding("up", "move_row(-1)", show=False),
+        Binding("down", "move_row(1)", show=False),
         Binding("left", "move(-1)", show=False),
         Binding("right", "move(1)", show=False),
     ]
-    COLUMNS = 4
+    COLUMNS = 4  # no terminal largo; frontend.layout.grid_columns reduz para 2/1 (refluxo)
+
+    @property
+    def columns(self):
+        return grid_columns(self.app.size.width, self.COLUMNS)
 
     def body(self) -> ComposeResult:
         yield Horizontal(id="skills-legend")
@@ -172,6 +186,10 @@ class SkillsScreen(JarvisScreen):
         index = carts.index(cart) + step
         if 0 <= index < len(carts):
             carts[index].focus()
+
+    def action_move_row(self, direction):
+        """↑↓ andam uma linha da grade — que tem 4, 2 ou 1 coluna conforme a largura."""
+        self.action_move(direction * self.columns)
 
     def action_toggle(self):
         cart = self._focused_cart()

@@ -10,7 +10,7 @@ from rich.text import Text
 from textual import work
 from textual.app import ComposeResult
 from textual.binding import Binding
-from textual.containers import Center, Grid, Horizontal, Vertical
+from textual.containers import Center, Grid, Horizontal, Vertical, VerticalScroll
 from textual.widget import Widget
 from textual.widgets import Label, Static
 
@@ -167,6 +167,11 @@ class Meter(Vertical):
     def update_values(self, history, detail=""):
         values = list(history)
         current = values[-1] if values else 0
+        if not values:  # sem amostra ainda: "coletando…" em vez de um 0 que parece real
+            self.query_one(".meter-value", Label).update("coletando…")
+            self.query_one(".meter-chart", BarChart).set_values([], 100.0)
+            self.query_one(".meter-detail", Label).update(detail)
+            return
         if self.unit == "%":
             top, text = 100.0, f"{current:.0f}%"
             level = sprites.load_level(current)
@@ -202,7 +207,7 @@ class StatusScreen(JarvisScreen):
             with Grid(id="status-grid"):
                 for name, unit in METERS:
                     yield Meter(name, unit, id=f"meter-{name.lower()}")
-            with Vertical(id="status-side"):
+            with VerticalScroll(id="status-side"):  # rola em vez de cortar no terminal pequeno
                 yield Label("núcleo · carga", classes="hint")
                 with Center(id="status-orb-box"):
                     yield PixelSprite(sprites.sprite("core_orb"), id="status-orb")

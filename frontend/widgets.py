@@ -22,6 +22,7 @@ from textual.widgets.markdown import MarkdownFence
 
 from frontend import orb, sprites
 from frontend.commands import dropped_paths
+from frontend.layout import apply_breakpoints
 
 ROLE_LABEL = {"user": "você ›", "assistant": "jarvis ›", "system": "sistema ›"}
 ORB_FPS = 8  # quadros/s do orb — só roda enquanto pensa ou responde
@@ -502,7 +503,11 @@ class ConfirmScreen(ModalScreen):
         """Contagem regressiva em blocos (30 blocos = prazo total, já com os +30 s)."""
         return sprites.block_bar(self._remaining() / self._total * 100, CONFIRM_SECONDS, "█", "░")
 
+    def on_resize(self, event):
+        apply_breakpoints(self, event.size.width, event.size.height)  # -short: sem o sprite
+
     def on_mount(self):
+        apply_breakpoints(self, *self.app.size)
         # Foco no "Manter" (padrão seguro) — e a mudança de foco é o que faz o
         # Footer do modal montar os atalhos s/n.
         self.query_one("#confirm-no", Button).focus()

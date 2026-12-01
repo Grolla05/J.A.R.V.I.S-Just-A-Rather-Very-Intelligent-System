@@ -7,6 +7,7 @@ dia; na linha de status, linhas · avisos · erros. Atualiza a cada 1 s enquanto
 aberto; as 3 linhas mais novas ficam mais claras e erros ganham fundo vermelho.
 """
 import re
+import textwrap
 from pathlib import Path
 
 from rich.text import Text
@@ -16,11 +17,16 @@ from textual.containers import Horizontal, Vertical, VerticalScroll
 from textual.widget import Widget
 from textual.widgets import Button, Input, Label, Static
 
+from frontend.commands import plain_confirm_text
 from frontend.screens.base import JarvisScreen
 
 LEVELS = ("TODOS", "DEBUG", "INFO", "WARN", "ERROR")
 REFRESH_S = 1.0
-MODULE_WIDTH = 22
+MODULE_WIDTH = 18
+# Colunas antes da mensagem: hora (12) + 2 + nível (6) + 2 + módulo + 2
+MESSAGE_COLUMN = 12 + 2 + 6 + 2 + MODULE_WIDTH + 2
+MIN_MESSAGE_WIDTH = 24  # abaixo disso a mensagem vai para a linha de baixo (terminal estreito)
+STACKED_INDENT = 4
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 # Emojis dos logs (✅ 🧠 🔥 ⚠️…) ocupam 2 células e fogem do visual 16-bit
@@ -29,6 +35,22 @@ _EMOJI = re.compile("[\U0001F000-\U0001FAFF☀-⛿✅❌✨⭐⏳️‍]")
 
 def clean_message(message):
     return " ".join(_EMOJI.sub("", str(message or "")).split())
+
+
+def message_lines(message, width):
+    """Linhas da mensagem com recuo deslizante (hanging indent): a continuação
+    alinha na coluna da mensagem, nunca por baixo da hora. Em terminal estreito
+    a mensagem desce inteira para baixo, recuada STACKED_INDENT. Devolve
+    (linhas, recuo das continuações) — na forma empilhada a 1ª linha é vazia
+    (só o cabeçalho hora/nível/módulo)."""
+    message = clean_message(message)
+    if width <= 0:
+        return [message], MESSAGE_COLUMN
+    avail = width - MESSAGE_COLUMN
+    if avail >= MIN_MESSAGE_WIDTH:
+        return textwrap.wrap(message, avail) or [""], MESSAGE_COLUMN
+    body = textwrap.wrap(message, max(8, width - STACKED_INDENT)) or [""]
+    return [""] + body, STACKED_INDENT
 
 
 def filter_records(records, level, query=""):
@@ -75,7 +97,8 @@ def timeline_steps(turn):
              (f"INTENT · {turn.get('intent', '?')}", "done"),
              ("SKILL", "done" if status != "run" else "run")]
     if status == "ok":
-        steps.append(("✓ " + clean_message(turn.get("result") or "OK")[:28].upper(), "ok"))
+        result = plain_confirm_text(clean_message(turn.get("result") or "OK"))  # sem ** do Markdown
+        steps.append(("✓ " + result[:28].upper(), "ok"))
     elif status == "fail":
         steps.append(("✗ FALHOU", "fail"))
     if turn.get("voice"):
@@ -88,7 +111,8 @@ class LogLines(Widget):
 
     COMPONENT_CLASSES = {"log--time", "log--module", "log--old", "log--mid", "log--new", "log--error-row",
                          "log--DEBUG", "log--INFO", "log--WARN", "log--ERROR", "log--CRITICAL"}
-    DEFAULT_CSS = "LogLines { height: auto; width: 1fr; }"
+    # nowrap: as quebras (com recuo) são feitas aqui; o Textual não quebra de novo
+    DEFAULT_CSS = "LogLines { height: auto; width: 1fr; text-wrap: nowrap; }"
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
@@ -99,7 +123,7 @@ class LogLines(Widget):
         self.refresh(layout=True)
 
     def get_content_height(self, container, viewport, width):
-        return max(1, len(self.records))
+        return max(1, sum(len(message_lines(r["message"], width)[0]) for r in self.records))
 
     def _s(self, name):
         return self.get_component_rich_style(f"log--{name}", partial=True)
@@ -116,13 +140,20 @@ class LogLines(Widget):
             line = Text(no_wrap=True, end="")
             line.append(f"{r['time']:<12}  ", self._s("time"))
             line.append(f"{r['level']:<6}", self._s(r["level"]))
-            line.append(f"  {r['module'][:MODULE_WIDTH]:<{MODULE_WIDTH}}  ", self._s("module"))
-            line.append(clean_message(r["message"]), self._s(age))
-            if r["level"] in ("ERROR", "CRITICAL"):
-                if width > 0:
-                    line.truncate(width, pad=True)
-                line.stylize(self._s("error-row"))
-            text.append_text(line)
+            module = r["module"] if len(r["module"]) <= MODULE_WIDTH else r["module"][:MODULE_WIDTH - 1] + "…"
+            line.append(f"  {module:<{MODULE_WIDTH}}  ", self._s("module"))
+            body, indent = message_lines(r["message"], width)
+            line.append(body[0], self._s(age))
+            rows = [line] + [Text(" " * indent + extra, style=self._s(age), no_wrap=True, end="")
+                             for extra in body[1:]]
+            for k, row in enumerate(rows):
+                if r["level"] in ("ERROR", "CRITICAL"):
+                    if width > 0:
+                        row.truncate(width, pad=True)
+                    row.stylize(self._s("error-row"))
+                text.append_text(row)
+                if k < len(rows) - 1:
+                    text.append("\n")
             if i < n - 1:
                 text.append("\n")
         return text
@@ -211,6 +242,8 @@ class LogScreen(JarvisScreen):
         bar.remove_children()
         self.query_one("#timeline-title", Label).update(title)
         bar.display = bool(steps)
+        # sem turno: uma linha só, sem moldura — o espaço volta para o log
+        self.query_one("#log-timeline").set_class(not turn, "-empty")
         for i, (label, kind) in enumerate(steps):
             bar.mount(Label(label, classes=f"step -{kind}", markup=False))
             if i < len(steps) - 1:

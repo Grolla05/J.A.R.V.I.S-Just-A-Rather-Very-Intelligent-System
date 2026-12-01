@@ -190,6 +190,8 @@ class VaultScreen(JarvisScreen):
             elif name.lower().endswith(".md"):
                 node.add_leaf(name, data=full)
         if node.is_root:
+            if not items:  # estado vazio explica o que houve (o Obsidian respondeu)
+                node.add_leaf("(vault vazio — nenhuma nota na raiz)", data=None)
             self.set_info(f"{len(items)} itens na raiz")
 
     def on_tree_node_expanded(self, event: Tree.NodeExpanded):
