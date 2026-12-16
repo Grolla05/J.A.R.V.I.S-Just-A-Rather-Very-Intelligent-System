@@ -47,7 +47,7 @@ pycaw>=20260927             # Python Core Audio Windows - Controle de volume, di
 textual>=8.2,<9             # TUI no terminal (chat/copilot) - substitui o HUD React/PyWebView
 
 # --- MONITORAMENTO DE SISTEMA ---
-psutil>=7.2,<8              # Informações de CPU, RAM, Disco, Rede, Processos
+psutil>=7.2.2,<8              # Informações de CPU, RAM, Disco, Rede, Processos
 GPUtil>=1.4,<2              # Monitoramento de GPUs NVIDIA (temperatura, carga, memória)
 
 # --- ANEXOS ---
