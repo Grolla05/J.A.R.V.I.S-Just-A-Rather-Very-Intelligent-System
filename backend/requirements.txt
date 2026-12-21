@@ -44,7 +44,7 @@ comtypes>=1.5.0,<2            # Biblioteca COM para interação com APIs do Wind
 pycaw>=20260927             # Python Core Audio Windows - Controle de volume, dispositivos de áudio
 
 # --- INTERFACE (TERMINAL) ---
-textual>=8.2,<9             # TUI no terminal (chat/copilot) - substitui o HUD React/PyWebView
+textual>=8.2.8,<9             # TUI no terminal (chat/copilot) - substitui o HUD React/PyWebView
 
 # --- MONITORAMENTO DE SISTEMA ---
 psutil>=7.2.2,<8              # Informações de CPU, RAM, Disco, Rede, Processos
